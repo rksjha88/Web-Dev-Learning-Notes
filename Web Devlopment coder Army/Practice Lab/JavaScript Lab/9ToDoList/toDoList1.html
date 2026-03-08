@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To Do List</title>
+</head>
+<style>
+    input{
+        width: 300px;
+        height: 30px;
+        padding: 5px;
+        font-size: 20px;
+    }
+    
+</style>
+<body>
+    <h1>To Do List</h1>
+
+    <form action="">
+        <input type="text" name="task" id="task">
+        <button type="submit" style="height: 43px; padding: 5px; font-size: 20px;">Add</button>
+    </form>
+
+    <div id="allTask"></div>
+</body>
+<script>
+    const form = document.querySelector('form');
+    const input = document.querySelector('input');
+    const allTask = document.querySelector('#allTask');
+
+    form.addEventListener('submit', (e)=>{
+        e.preventDefault();
+
+        const text = input.value.trim();
+
+        if(text=="")
+            return;
+
+        const parent = document.createElement('div');
+        
+        const task = document.createElement('span');
+        task.textContent = text;
+
+        task.style.marginRight = "20px";
+
+        const donebutton = document.createElement('button');
+        donebutton.textContent = "Done";
+        donebutton.style.width = "50px";
+        donebutton.style.marginTop = "20px";
+
+        const deleteButton = document.createElement('button');
+        deleteButton.textContent = "Delete";
+        deleteButton.style.width = "50px";
+        deleteButton.style.marginTop = "10px";
+        deleteButton.style.marginLeft = "10px";
+
+        parent.append(task, donebutton, deleteButton);
+        allTask.append(parent);
+
+        deleteButton.addEventListener('click',()=>{
+            parent.remove();
+        })
+
+        donebutton.addEventListener('click',()=>{
+            task.style.textDecoration = 'line-through';
+            task.style.color = 'grey';
+        })
+
+        form.reset();
+
+    });
+
+</script>
+</html>

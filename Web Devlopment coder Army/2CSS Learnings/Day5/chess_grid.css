@@ -1,0 +1,31 @@
+*{
+    padding: 0px;
+    margin: 0px;
+    box-sizing: border-box;
+}
+
+body{
+    background-color: black;
+    display: flex;
+    height: 100vh;
+    justify-content: center;
+    align-items: center;
+}
+
+.chess{
+    display: grid;
+    grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr; /* alternative way writing it "repeat(8,fr)" */
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr; /* alternative way writing it "repeat(8,fr)" */
+    padding: 10px;
+    height: 800px;
+    width: 800px;
+    background-color: blue;
+}
+
+.white{
+    background-color: white;
+}
+
+.brown{
+    background-color: brown;
+}

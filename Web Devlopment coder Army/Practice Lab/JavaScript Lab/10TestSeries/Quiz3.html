@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz 3</title>
+</head>
+<style>
+    body{
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: #f9f9f9;
+        margin: 20px;
+    }
+    .container{
+        max-width: 600px;
+        background-color: #fff;
+        padding: 20px;
+        margin: 0 auto;
+        box-shadow: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+    }
+    h1{
+        text-align: center;
+    }
+    .question{
+        margin-bottom: 20px;
+    }
+    p{
+        font-weight: bold;
+    }
+    .submit-btn{
+        display: block;
+        width: 100%;
+        padding: 10px;
+        font-size: 1rem;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 5px;
+    }
+    .submit-btn:hover{
+        cursor: pointer;
+        background-color: #0056b7;
+    }
+</style>
+<body>
+    <div class="container">
+        <h1>Cricket Quiz</h1>
+        <form id="quizform">
+            <div class="question">
+                <p>1.Which Country won the first ICC World Cup?</p>
+                <label>
+                    <input type="radio" name="q1" value="Australia">Australia
+                </label><br>
+                <label>
+                    <input type="radio" name="q1" value="England">England
+                </label><br>
+                <label>
+                    <input type="radio" name="q1" value="West-Indies">West-Indies
+                </label><br>
+                <label>
+                    <input type="radio" name="q1" value="India">India
+                </label><br>
+            </div>
+            <div class="question">
+                <p>2.Who is known as the God of Cricket?</p>
+                <label>
+                    <input type="radio" name="q2" value="Virat Kholi">Virat Kholi
+                </label><br>
+                <label>
+                    <input type="radio" name="q2" value="Don Bradman">Don Bradman
+                </label><br>
+                <label>
+                    <input type="radio" name="q2" value="MS Dhoni">MS Dhoni
+                </label><br>
+                <label>
+                    <input type="radio" name="q2" value="Sachin Tendulkar">Sachin Tendulkar
+                </label><br>
+            </div>
+            <div class="question">
+                <p>3.Who has the most centuries in international Cricket?</p>
+                <label>
+                    <input type="radio" name="q3" value="Sachin Tendulkar">Sachin Tendulkar
+                </label><br>
+                <label>
+                    <input type="radio" name="q3" value="Virat Kholi">Virat Kholi
+                </label><br>
+                <label>
+                    <input type="radio" name="q3" value="Ricky Ponting">Ricky Ponting
+                </label><br>
+                <label>
+                    <input type="radio" name="q3" value="Jacques Kallis">Jacques Kallis
+                </label><br>
+            </div>
+            <div class="question">
+                <p>4.What is the highest individual score in ODI Cricket?</p>
+                <label>
+                    <input type="radio" name="q4" value="264">264
+                </label><br>
+                <label>
+                    <input type="radio" name="q4" value="200">200
+                </label><br>
+                <label>
+                    <input type="radio" name="q4" value="237">237
+                </label><br>
+                <label>
+                    <input type="radio" name="q4" value="275">275
+                </label><br>
+            </div>
+            <div class="question">
+                <p>5.Which Bowler has taken the most wickets in the Test Cricket?</p>
+                <label>
+                    <input type="radio" name="q5" value="Muttaih Muralitharan">Muttaih Murlitharan
+                </label><br>
+                <label>
+                    <input type="radio" name="q5" value="Shane Warne">Shane Warne
+                </label><br>
+                <label>
+                    <input type="radio" name="q5" value="James Anderson">James Anderson
+                </label><br>
+                <label>
+                    <input type="radio" name="q5" value="Anil Kumble">Anil Kumble
+                </label><br>
+            </div>
+            <button class="submit-btn" type="submit">Submit</button>
+        </form>
+        <div id="result">
+            <div id="out"></div>
+        </div>
+    </div>
+</body>
+<script>
+    const form = document.getElementById('quizform')
+    const answer = {
+        q1 : "West-Indies",
+        q2 : "Sachin Tendulkar",
+        q3 : "Sachin Tendulkar",
+        q4 : "264",
+        q5 : "Muttaih Muralitharan"
+    }
+    
+    form.addEventListener('submit',(e)=>{
+        e.preventDefault();
+
+        const data = new FormData(form);
+        let finalScore = 0;
+
+        for (let [name, value] of data.entries()){
+            if (answer[name]===value){
+                finalScore++;
+            }
+        }
+
+        document.getElementById('out').textContent = `Your result is ${finalScore} out of 5`;
+    
+        form.reset();
+    })
+</script>
+</html>

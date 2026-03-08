@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diwali Celebration - Shop Festive Goods</title>
+    <style>
+        /* Basic reset and body styling */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(to bottom, #FFD700, #FF6347); color: #333; line-height: 1.6; }
+        
+        /* Header */
+        header { background: #B22222; color: white; padding: 20px; text-align: center; }
+        nav { margin-top: 10px; }
+        nav a { color: white; margin: 0 15px; text-decoration: none; font-weight: bold; }
+        
+        /* Hero section */
+        .hero { text-align: center; padding: 50px 20px; background: url('https://via.placeholder.com/1200x400/FFD700/000?text=Diwali+Lights') no-repeat center/cover; color: white; }
+        .hero h1 { font-size: 3em; margin-bottom: 20px; }
+        .hero p { font-size: 1.2em; }
+        
+        /* Products section */
+        .products { padding: 40px 20px; text-align: center; }
+        .products h2 { margin-bottom: 30px; font-size: 2em; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .product { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .product img { width: 100%; height: 150px; object-fit: cover; border-radius: 5px; }
+        .product h3 { margin: 15px 0; }
+        .product p { margin-bottom: 15px; }
+        button { background: #FFD700; color: #333; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #FFA500; }
+        
+        /* About section */
+        .about { padding: 40px 20px; text-align: center; background: white; margin: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .about h2 { margin-bottom: 20px; font-size: 2em; color: #B22222; }
+        .about p { max-width: 800px; margin: 0 auto; font-size: 1.1em; }
+        
+        /* Contact section */
+        .contact { padding: 40px 20px; text-align: center; background: #FFF8DC; margin: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .contact h2 { margin-bottom: 20px; font-size: 2em; color: #B22222; }
+        .contact p { margin-bottom: 20px; }
+        .contact form { max-width: 600px; margin: 0 auto; }
+        .contact input, .contact textarea { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; font-size: 1em; }
+        .contact button { width: 100%; }
+        
+        /* Cart popup */
+        .cart { position: fixed; top: 20px; right: 20px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); display: none; max-width: 300px; }
+        .cart h3 { margin-bottom: 10px; }
+        .cart ul { list-style: none; padding: 0; }
+        .cart li { margin-bottom: 5px; }
+        
+        /* Footer */
+        footer { background: #B22222; color: white; text-align: center; padding: 20px; margin-top: 40px; }
+        
+        /* Responsive */
+        @media (max-width: 768px) { .hero h1 { font-size: 2em; } .product-grid { grid-template-columns: 1fr; } .about p, .contact form { padding: 0 10px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Happy Diwali!</h1>
+        <nav>
+            <a href="#products">Shop</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+        </nav>
+    </header>
+    
+    <section class="hero">
+        <h1>Celebrate Diwali with Festive Goods</h1>
+        <p>Light up your home with our collection of Diwali essentials. Shop now and spread the joy!</p>
+    </section>
+    
+    <section id="products" class="products">
+        <h2>Our Diwali Collection</h2>
+        <div class="product-grid">
+            <div class="product">
+                <img src="./picture/oil_lamp.png" alt="Diwali Lamp">
+                <h3>Diwali Oil Lamp</h3>
+                <p>Traditional brass lamp for your puja. $15</p>
+                <button onclick="addToCart('Diwali Oil Lamp', 15)">Add to Cart</button>
+            </div>
+            <div class="product">
+                <img src="./picture/sweets.png" alt="Diwali Sweets">
+                <h3>Festive Sweets Box</h3>
+                <p>Assorted Indian sweets for gifting. $25</p>
+                <button onclick="addToCart('Festive Sweets Box', 25)">Add to Cart</button>
+            </div>
+            <div class="product">
+                <img src="./picture/rangoli_kit.png" alt="Rangoli Kit">
+                <h3>Rangoli Kit</h3>
+                <p>Colors and stencils for doorstep art. $10</p>
+                <button onclick="addToCart('Rangoli Kit', 10)">Add to Cart</button>
+            </div>
+            <div class="product">
+                <img src="./picture/string light.png" alt="Diwali Decor">
+                <h3>String Lights</h3>
+                <p>Colorful lights to decorate your home. $20</p>
+                <button onclick="addToCart('String Lights', 20)">Add to Cart</button>
+            </div>
+        </div>
+    </section>
+    
+    <section id="about" class="about">
+        <h2>About Diwali and Our Shop</h2>
+        <p>Diwali, the Festival of Lights, symbolizes the victory of light over darkness and good over evil. Celebrated with lamps, sweets, and decorations, it's a time for family, reflection, and joy. Our shop brings you authentic Diwali essentials to make your celebrations brighter. Founded with a passion for Indian traditions, we source high-quality, eco-friendly products to help you create magical memories. Join us in spreading the warmth of Diwali!</p>
+    </section>
+    
+    <section id="contact" class="contact">
+        <h2>Contact Us</h2>
+        <p>Have questions about our products or Diwali traditions? Reach out—we'd love to hear from you!</p>
+        <form id="contact-form">
+            <input type="text" id="name" placeholder="Your Name" required>
+            <input type="email" id="email" placeholder="Your Email" required>
+            <textarea id="message" placeholder="Your Message" rows="5" required></textarea>
+            <button type="submit">Send Message</button>
+        </form>
+        <p>Or email us directly at info@diwalishop.com | Phone: +1-123-456-7890</p>
+    </section>
+    
+    <div id="cart" class="cart">
+        <h3>Your Cart</h3>
+        <ul id="cart-items"></ul>
+        <p>Total: $<span id="total">0</span></p>
+        <button onclick="checkout()">Checkout</button>
+        <button onclick="closeCart()">Close</button>
+    </div>
+    
+    <footer>
+        <p>&copy; 2023 Diwali Shop. All rights reserved.</p>
+    </footer>
+    
+    <script>
+        let cart = [];
+        let total = 0;
+        
+        function addToCart(item, price) {
+            cart.push({ item, price });
+            total += price;
+            updateCart();
+            document.getElementById('cart').style.display = 'block';
+        }
+        
+        function updateCart() {
+            const cartItems = document.getElementById('cart-items');
+            cartItems.innerHTML = '';
+            cart.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = `${item.item} - $${item.price}`;
+                cartItems.appendChild(li);
+            });
+            document.getElementById('total').textContent = total;
+        }
+        
+        function closeCart() {
+            document.getElementById('cart').style.display = 'none';
+        }
+        
+        function checkout() {
+            alert('Redirecting to payment... (Add PayPal link here)');
+            // Example: window.location.href = 'https://paypal.me/youraccount';
+        }
+        
+        // Contact form handler
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const message = document.getElementById('message').value;
+            alert(`Thank you, ${name}! Your message has been sent. We'll respond to ${email} soon.`);
+            // In a real app, send to server: fetch('/api/contact', { method: 'POST', body: JSON.stringify({name, email, message}) });
+            this.reset();
+        });
+    </script>
+</body>
+</html>

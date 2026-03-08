@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job application form</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="apply_box">
+            <h1>Job Application <span class="small_title">(Web)</span></h1>
+
+            <form action="">
+                <div class="form_container">
+                
+                    <div class="form_control">      
+                        <label for="firstname">First Name</label>
+                        <input type="text" placeholder="Enter first name..." id="firstname" name="first_name">
+                    </div>
+
+                    <div class="form_control">
+                        <label for="lastname">Last Name</label>
+                        <input type="text" placeholder="Enter Last Name..." id="lastname" name="last_name">
+                    </div>
+
+                    <div class="form_control">
+                        <label for="email">Email</label>
+                        <input type="email" placeholder="Enter Email..." id="email" name="email">
+                    </div>
+
+                    <div class="form_control">
+                        <label for="Jobrole">Job Role</label>
+                        <select name="jobRole" id="Jobrole" name="jobRole">
+                            <option value="">Select Job Role</option>
+                            <option value="Mern Stack Developer">Mern Stack Development</option>
+                            <option value="Data Scientist">Data Scientist</option>
+                            <option value="Ethical Hacker">Ethical Hacker</option>
+                            <option value="Crypto expert">Crypto expert</option>
+                            <option value="Quant Trader">Quant Trader</option>
+                        </select>
+                    </div>
+
+                    <div class="textarea_control">
+                        <label for="Address">Enter Address</label>
+                        <textarea name="address" id="Address" rows="4" cols="50"></textarea>
+                    </div>
+
+                    <div class="form_control">
+                        <label for="City">City</label>
+                        <input type="text" placeholder="Enter City..." id="City">
+                    </div>
+
+                    <div class="form_control">
+                        <label for="pincode">Pincode</label>
+                        <input type="number" placeholder="Enter Pincode..." id="pincode">
+                    </div>
+
+                    <div class="form_control">
+                        <label for="date">Select Date</label>
+                        <input type="date" id="date">
+                    </div>
+
+                    <div class="form_control">
+                        <label for="file">Upload Your CV</label>
+                        <input type="file">
+                    </div>
+                </div>
+
+                <div class="button_container">
+                    <button type="submit">Apply Now</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

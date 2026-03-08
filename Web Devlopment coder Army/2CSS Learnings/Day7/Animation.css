@@ -1,0 +1,63 @@
+*{
+    height: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-color: black;
+}
+
+.container{
+    padding: 20px;
+    position: relative;
+}
+
+.box{
+    height: 100px;
+    width: 150px;
+    background-color: orange;
+    animation-name: moving;
+    animation-duration: 5s;
+    animation-iteration-count: infinite;
+    animation-timing-function: cubic-bezier();
+    /* animation-direction: alternate; */
+    animation-delay: 5s;
+    /* animation-fill-mode: backwards; */
+    position: absolute;
+}
+
+@keyframes moving{
+    /* from{
+        background-color: yellow;
+        top: 10px;
+        left: 10px;
+    }
+    to{
+        background-color: blue;
+        top: 10px;
+        left: 1300px;
+    } */
+    0%{
+        background-color: yellow;
+        top: 10px;
+        left: 10px;
+    }
+    25%{
+        background-color: blue;
+        top: 10px;
+        left: 1300px;
+    }
+    50%{
+        background-color: red;
+        top: 500px;
+        left: 1300px;
+    }
+    75%{
+        background-color: aqua;
+        top: 500px;
+        left: 10px;
+    }
+    100%{
+        background-color: yellow;
+        top: 10px;
+        left: 10px;
+    }
+}

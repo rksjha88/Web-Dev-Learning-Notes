@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FriendShipness calculator</title>
+</head>
+<body style="display: flex; justify-content: center; align-items: center; height: 100vh;">
+    <div id="parent">
+        <h1>FriendShipness Calculator</h1>
+        <form action="">
+            <label for="girl">Girl Name</label>
+            <input type="text" id="girl" required>
+            <br><br>
+
+            <label for="boy">Boy Name</label>
+            <input type="text" id="boy" required>
+            <br><br>
+
+            <button type="submit">Calculate</button>
+        </form>
+        <br>
+        <h2>Result: </h2>
+    </div>
+</body>
+<script>
+const form = document.querySelector('form');
+
+form.addEventListener('submit',(e)=>{
+    e.preventDefault();
+    const boy = document.getElementById('boy');
+    const girl = document.getElementById('girl');
+
+    const l1 = boy.value.length;
+    const l2 = girl.value.length;
+
+    const result = Math.pow(l1+l2, 3)%101;
+
+    document.querySelector('h2').textContent = `Result: ${result}%`;
+    form.reset();
+})
+</script>
+</html>

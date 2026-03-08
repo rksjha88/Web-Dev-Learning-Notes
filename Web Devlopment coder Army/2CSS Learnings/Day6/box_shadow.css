@@ -1,0 +1,18 @@
+body{
+    background-color: black;
+    display: flex;
+    height: 100vh;
+    justify-content: center;
+    align-items: center;
+}
+
+.container{
+    height: 200px;
+    width: 200px;
+    background-color: orange;
+    /* box-shadow: 10px 10px blue; */
+    box-shadow: 20px 20px 10px 30px blue;
+    /* box-shadow has: offset-x, offset-y, blur-radius, spread-radius */
+    /* iss mai eak aur property hai inset usse lagane se shadow under ki taraf aati hai. */
+}
+

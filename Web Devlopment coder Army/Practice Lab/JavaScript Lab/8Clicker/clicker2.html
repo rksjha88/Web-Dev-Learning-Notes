@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clicker2</title>
+</head>
+<style>
+    body{
+        height: 100vh;
+        position: relative;
+    }
+    .circle{
+        height: 50px;
+        width: 50px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: absolute;
+        animation: grow 5s forwards;
+    }
+
+    @keyframes grow{
+        0%{
+            transform: scale(1);
+            opacity: 1;
+            font-size: 10px;
+        }
+        100%{
+            transform: scale(0);
+            opacity: 0;
+            font-size: 40px;
+        }
+    }
+</style>
+<body>
+    
+</body>
+<script>
+    const body = document.querySelector('body');
+
+    body.addEventListener('click',(e)=>{
+        const circle = document.createElement('div');
+        circle.classList.add('circle');
+        circle.textContent = "Hi";
+
+        const color = ["red", "green", "yellow", "blue", "pink", "orange", "brown", "aqua", "green", "purple"];
+        circle.style.backgroundColor = color[Math.floor(Math.random()*10)];
+
+        circle.style.top = `${e.clientY-25}px`;
+        circle.style.left = `${e.clientX-25}px`;
+
+        body.append(circle);
+
+        setTimeout(()=>{
+            circle.remove();
+        }, 5000)
+    })
+</script>
+</html>

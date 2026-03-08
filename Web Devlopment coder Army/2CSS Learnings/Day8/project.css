@@ -1,0 +1,41 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.container{
+    height: 100vh;
+    background-color: black;
+    /* position: relative; */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.box{
+    height: 100px;
+    width: 100px;
+    background-color: blue;
+    /* position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); */
+    border-radius: 50%;
+    animation: moving;
+    animation-duration: 3s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+@keyframes moving {
+    from{
+        transform: rotate(0deg) translateX(200px);
+        /* transform: rotate(0deg) translateX(100px) rotate(0deg); */
+    }
+    to{
+        transform: rotate(360deg) translate(200px);
+        /* transform: rotate(0deg) translateX(100px) rotate(-360deg); */
+    }
+    /* this commented line use for stop the rotation of the box */
+}

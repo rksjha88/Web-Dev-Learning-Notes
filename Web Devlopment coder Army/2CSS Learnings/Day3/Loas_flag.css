@@ -1,0 +1,24 @@
+#container{
+    height: 350px;
+    width: 500px;
+    background-color: red;
+    position: relative;
+}
+
+.bluebox{
+    height: 200px;
+    width: 500px;
+    background-color: blue;
+    position: absolute;
+    top: 75px;   
+}
+
+.whitebox{
+    height: 100px;
+    width: 100px;
+    background-color: white;
+    position: absolute;
+    left: 200px;
+    top: 50px;
+    border-radius: 50%;
+}

@@ -1,0 +1,1255 @@
+import { useState, useEffect, useCallback } from "react";
+
+/* ═══════════════════════════════════════════════════════════════
+   GLOBAL CSS  –  no Tailwind, pure CSS-in-JS via <style> tag
+═══════════════════════════════════════════════════════════════ */
+const GLOBAL_CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    background: #0b1120;
+    color: #e2e8f0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; background: #0b1120; }
+  ::-webkit-scrollbar-thumb { background: #1e2d40; border-radius: 4px; }
+
+  button { cursor: pointer; border: none; font-family: inherit; transition: filter 0.15s, transform 0.1s; }
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  input { font-family: 'IBM Plex Mono', monospace; border: none; outline: none; }
+  textarea { font-family: 'IBM Plex Mono', monospace; border: none; outline: none; resize: none; }
+  table { border-collapse: collapse; width: 100%; }
+
+  /* ── Layout ── */
+  .app-root { display: flex; min-height: 100vh; background: #0b1120; }
+
+  .sidebar {
+    position: fixed; top: 0; left: 0; height: 100vh; width: 240px;
+    background: #111827; border-right: 1px solid #1e2d40;
+    display: flex; flex-direction: column; z-index: 40;
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+  }
+  .sidebar.closed { transform: translateX(-100%); }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    z-index: 39;
+  }
+  .sidebar-overlay.visible { display: block; }
+
+  .main-wrap {
+    flex: 1; margin-left: 240px;
+    padding-top: 56px;
+    min-width: 0;
+  }
+
+  .header {
+    position: fixed; top: 0; left: 240px; right: 0; height: 56px;
+    background: rgba(17,24,39,0.93); border-bottom: 1px solid #1e2d40;
+    backdrop-filter: blur(8px); z-index: 30;
+    display: flex; align-items: center; gap: 12px; padding: 0 20px;
+  }
+
+  /* ── Bottom Nav (mobile only) ── */
+  .bottom-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
+    background: #111827; border-top: 1px solid #1e2d40;
+    z-index: 30; flex-direction: row;
+  }
+  .bottom-nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; background: transparent;
+    font-size: 11px; font-weight: 600; color: #4b6280;
+    border-radius: 0; position: relative; padding: 6px 0;
+  }
+  .bottom-nav-item.active { color: #0ea5e9; }
+  .bottom-nav-item .nav-emoji { font-size: 18px; line-height: 1; }
+  .bottom-nav-item .nav-dot {
+    position: absolute; top: 6px; right: calc(50% - 14px);
+    width: 7px; height: 7px; border-radius: 50%; background: #22c55e;
+  }
+
+  /* ── Page content ── */
+  .page { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── Cards ── */
+  .card {
+    background: #151f2e; border: 1px solid #1e2d40;
+    border-radius: 16px; padding: 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  /* ── Grid helpers ── */
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+
+  /* ── Nav items ── */
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 12px;
+    font-size: 13.5px; font-weight: 500; color: #94a3b8;
+    background: transparent; width: 100%; text-align: left;
+    border-left: 2px solid transparent;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-item.active {
+    background: linear-gradient(90deg, rgba(14,165,233,0.13), rgba(20,184,166,0.07));
+    color: #0ea5e9; border-left-color: #0ea5e9;
+  }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 9px 18px; border-radius: 12px;
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: #0ea5e9; color: #fff; }
+  .btn-teal    { background: #14b8a6; color: #fff; }
+  .btn-ghost   { background: #1e2d40; color: #94a3b8; }
+  .btn-danger  { background: linear-gradient(135deg,#7f1d1d,#ef4444); color: #fff; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 10px; }
+
+  /* ── Tables ── */
+  .tbl-wrap { overflow-x: auto; }
+  .tbl th {
+    text-align: left; padding: 0 8px 10px 0;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; color: #4b6280;
+    border-bottom: 1px solid #1e2d40;
+  }
+  .tbl td {
+    padding: 10px 8px 10px 0; font-size: 12px;
+    border-bottom: 1px solid rgba(30,45,64,0.4);
+  }
+  .tbl tr:hover td { background: rgba(255,255,255,0.03); cursor: pointer; }
+
+  /* ── Progress bar ── */
+  .progress-track { background: #1e2d40; border-radius: 999px; height: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.4s; }
+
+  /* ── Modal overlay ── */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    z-index: 60; display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-box {
+    background: #151f2e; border: 1px solid #1e2d40;
+    border-radius: 20px; padding: 24px; width: 100%; max-width: 360px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+
+  /* ── Toast ── */
+  .toast-stack {
+    position: fixed; bottom: 70px; right: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 70; width: min(320px, calc(100vw - 24px));
+  }
+  .toast {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 16px; border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    animation: slideIn 0.2s ease;
+    cursor: pointer;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateX(24px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .pulse { animation: pulse 1.4s infinite; }
+
+  /* ── Code editor ── */
+  .editor-wrap { display: flex; background: #0d1726; border-radius: 0 0 16px 16px; }
+  .line-nums {
+    padding: 12px 8px 12px 4px; text-align: right;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    color: #4b6280; border-right: 1px solid #1e2d40;
+    min-width: 32px; user-select: none; line-height: 1.65;
+  }
+  .code-area {
+    flex: 1; padding: 12px; font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px; line-height: 1.65; color: #7dd3fc;
+    background: transparent; min-height: 280px; width: 100%;
+    caret-color: #0ea5e9;
+  }
+
+  /* ══ RESPONSIVE ══════════════════════════════════════════════ */
+  @media (max-width: 1023px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main-wrap { margin-left: 0; padding-bottom: 64px; }
+    .header { left: 0; }
+    .bottom-nav { display: flex; }
+    .hide-mobile { display: none !important; }
+    .page { padding: 14px; }
+    .grid-4 { grid-template-columns: repeat(2,1fr); gap: 10px; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 639px) {
+    .grid-3 { grid-template-columns: repeat(2,1fr); }
+    .header-balance { display: none; }
+    .header-risk { display: none; }
+    .btn { padding: 8px 12px; font-size: 12px; }
+    .page { padding: 10px; }
+    .card { padding: 14px; border-radius: 14px; }
+    .grid-4 { gap: 8px; }
+  }
+
+  @media (min-width: 1024px) {
+    .hamburger { display: none !important; }
+    .sidebar { transform: translateX(0) !important; }
+  }
+
+  /* ── Metric card hover ── */
+  .metric-card {
+    background: #151f2e; border: 1px solid #1e2d40;
+    border-radius: 16px; padding: 16px;
+    transition: transform 0.15s, box-shadow 0.15s; cursor: pointer;
+  }
+  .metric-card:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,0.4); }
+
+  /* ── Divider ── */
+  .vdiv { width: 1px; height: 28px; background: #1e2d40; flex-shrink: 0; }
+
+  /* Kill switch glow */
+  .kill-active { box-shadow: 0 0 28px rgba(239,68,68,0.3); }
+
+  /* Flex utils */
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .gap-4 { gap: 16px; }
+  .flex-1 { flex: 1; }
+  .flex-wrap { flex-wrap: wrap; }
+  .ml-auto { margin-left: auto; }
+  .mt-1 { margin-top: 4px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .mt-4 { margin-top: 16px; }
+  .mb-2 { margin-bottom: 8px; }
+  .mb-3 { margin-bottom: 12px; }
+  .mb-4 { margin-bottom: 16px; }
+  .w-full { width: 100%; }
+  .relative { position: relative; }
+  .absolute { position: absolute; }
+  .overflow-hidden { overflow: hidden; }
+  .overflow-x-auto { overflow-x: auto; }
+  .text-center { text-align: center; }
+  .space-y-4 > * + * { margin-top: 16px; }
+  .space-y-3 > * + * { margin-top: 12px; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nowrap { white-space: nowrap; }
+`;
+
+/* ══ COLORS ═══════════════════════════════════════════════════ */
+const C = {
+  bg: "#0b1120", surface: "#111827", card: "#151f2e", border: "#1e2d40",
+  accent: "#0ea5e9", accentDim: "#0369a1", teal: "#14b8a6",
+  profit: "#22c55e", loss: "#ef4444", warn: "#f59e0b",
+  muted: "#4b6280", text: "#e2e8f0", textDim: "#94a3b8",
+};
+
+/* ══ HOOKS ════════════════════════════════════════════════════ */
+function useBreakpoint() {
+  const [w, setW] = useState(typeof window !== "undefined" ? window.innerWidth : 1200);
+  useEffect(() => {
+    const fn = () => setW(window.innerWidth);
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  return { isDesktop: w >= 1024, isMobile: w < 640 };
+}
+
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const push = useCallback((title, msg = "", type = "info") => {
+    const id = Date.now() + Math.random();
+    setToasts(v => [...v.slice(-3), { id, title, msg, type }]);
+    setTimeout(() => setToasts(v => v.filter(t => t.id !== id)), 3400);
+  }, []);
+  const dismiss = useCallback(id => setToasts(v => v.filter(t => t.id !== id)), []);
+  return { toasts, push, dismiss };
+}
+
+/* ══ MOCK DATA ════════════════════════════════════════════════ */
+const makeEquity = () => {
+  let v = 100000, pts = [];
+  for (let i = 0; i < 60; i++) { v += (Math.random() - 0.42) * 800; pts.push({ y: Math.max(94000, v) }); }
+  return pts;
+};
+const EQUITY_MAP = { "1D": makeEquity(), "1W": makeEquity(), "1M": makeEquity() };
+
+const INIT_POSITIONS = [
+  { id: 1, symbol: "NIFTY 24500 CE", qty: 25, entry: 142.5, ltp: 168.3, pnl: 645.0, side: "BUY" },
+  { id: 2, symbol: "BANKNIFTY FUT",  qty: 1,  entry: 48210,  ltp: 48390,  pnl: 180.0, side: "BUY" },
+  { id: 3, symbol: "RELIANCE 2800 PE", qty: 50, entry: 34.2, ltp: 28.6, pnl: -280.0, side: "SELL" },
+];
+
+const ALL_TRADES = [
+  { time: "09:17:43", symbol: "NIFTY FUT",      side: "BUY",  qty: 1,  price: 24318.5, exit: 24402.0, pnl: 83.5 },
+  { time: "10:03:12", symbol: "BANKNIFTY CE",   side: "SELL", qty: 25, price: 88.0,    exit: 64.5,    pnl: 587.5 },
+  { time: "11:22:05", symbol: "NIFTY FUT",      side: "SELL", qty: 1,  price: 24488.0, exit: 24512.0, pnl: -24.0 },
+  { time: "12:47:30", symbol: "HDFC BANK FUT",  side: "BUY",  qty: 1,  price: 1624.0,  exit: 1648.5,  pnl: 24.5 },
+  { time: "14:01:58", symbol: "NIFTY PE",       side: "BUY",  qty: 50, price: 45.0,    exit: 68.0,    pnl: 1150.0 },
+  { time: "09:45:11", symbol: "NIFTY FUT",      side: "SELL", qty: 1,  price: 24350.0, exit: 24290.0, pnl: 60.0 },
+  { time: "10:58:22", symbol: "BANKNIFTY CE",   side: "BUY",  qty: 25, price: 72.0,    exit: 58.0,    pnl: -350.0 },
+  { time: "13:30:44", symbol: "RELIANCE FUT",   side: "BUY",  qty: 1,  price: 2810.0,  exit: 2848.0,  pnl: 38.0 },
+];
+
+/* ══ CHARTS (pure SVG) ════════════════════════════════════════ */
+function EquityLine({ points, h = 130 }) {
+  const W = 600;
+  const ys = points.map(p => p.y);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const sx = i => (i / (points.length - 1)) * W;
+  const sy = y => h - 14 - ((y - minY) / (maxY - minY + 1)) * (h - 28);
+  const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${sx(i).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
+  const area = d + ` L${W},${h} L0,${h} Z`;
+  return (
+    <svg viewBox={`0 0 ${W} ${h}`} style={{ width: "100%", height: h, display: "block" }}>
+      <defs>
+        <linearGradient id="eg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={C.teal} stopOpacity=".32" />
+          <stop offset="100%" stopColor={C.teal} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill="url(#eg)" />
+      <path d={d} fill="none" stroke={C.teal} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={sx(points.length - 1)} cy={sy(points[points.length - 1].y)} r="4" fill={C.teal} />
+    </svg>
+  );
+}
+
+function CandleChart({ tf }) {
+  const s = tf === "1m" ? 1 : tf === "15m" ? 3 : tf === "1h" ? 7 : 2;
+  const candles = Array.from({ length: 24 }, (_, i) => {
+    const o = 100 + ((i * s * 17 + 42) % 40);
+    const c = o + (((i * s * 31 + 13) % 20) - 9);
+    const h2 = Math.max(o, c) + ((i * s * 7 + 3) % 8);
+    const l2 = Math.min(o, c) - ((i * s * 5 + 2) % 8);
+    return { o, c, h: h2, l: l2, bull: c >= o };
+  });
+  const all = candles.flatMap(c => [c.h, c.l]);
+  const minY = Math.min(...all), maxY = Math.max(...all);
+  const W = 480, H = 130, cw = 13, gap = 7;
+  const sy = y => H - 4 - ((y - minY) / (maxY - minY + 1)) * (H - 8);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: H, display: "block" }}>
+      {candles.map((c, i) => {
+        const x = i * (cw + gap) + 4;
+        const top = sy(Math.max(c.o, c.c)), bot = sy(Math.min(c.o, c.c));
+        const col = c.bull ? C.profit : C.loss;
+        return (
+          <g key={i}>
+            <line x1={x + cw / 2} y1={sy(c.h)} x2={x + cw / 2} y2={sy(c.l)} stroke={col} strokeWidth="1.5" />
+            <rect x={x} y={top} width={cw} height={Math.max(2, bot - top)} fill={col} rx="1" opacity=".9" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function MiniLine({ color }) {
+  const pts = Array.from({ length: 20 }, (_, i) => 50 + Math.sin(i * .7) * 18 + Math.cos(i * 1.3) * 10);
+  const d = pts.map((y, i) => `${i === 0 ? "M" : "L"}${(i / 19) * 100},${100 - y}`).join(" ");
+  return (
+    <svg viewBox="0 0 100 100" style={{ width: 56, height: 28, flexShrink: 0 }} preserveAspectRatio="none">
+      <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* ══ SHARED UI ════════════════════════════════════════════════ */
+function Badge({ label, color, bg }) {
+  return <span className="badge" style={{ background: bg, color }}>{label}</span>;
+}
+
+function SectionHead({ title, sub }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <h2 style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{title}</h2>
+      {sub && <p style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>{sub}</p>}
+    </div>
+  );
+}
+
+/* ══ MODAL ════════════════════════════════════════════════════ */
+function Modal({ open, title, msg, confirmLabel = "Confirm", confirmColor = C.accent, onConfirm, onCancel }) {
+  if (!open) return null;
+  return (
+    <div className="modal-bg">
+      <div className="modal-box">
+        <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 10 }}>{title}</h3>
+        <p style={{ fontSize: 13, color: C.textDim, marginBottom: 20, lineHeight: 1.5 }}>{msg}</p>
+        <div className="flex gap-3">
+          <button className="btn btn-ghost flex-1" onClick={onCancel}>Cancel</button>
+          <button className="btn flex-1" style={{ background: confirmColor, color: "#fff" }} onClick={onConfirm}>{confirmLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══ TOAST ════════════════════════════════════════════════════ */
+function Toasts({ toasts, dismiss }) {
+  const colors = { success: [C.profit, "#0c2a1a"], error: [C.loss, "#200808"], warn: [C.warn, "#1c1505"], info: [C.accent, "#0d1e2e"] };
+  const icons = { success: "✅", error: "❌", warn: "⚠️", info: "ℹ️" };
+  return (
+    <div className="toast-stack">
+      {toasts.map(t => {
+        const [border, bg] = colors[t.type] || colors.info;
+        return (
+          <div key={t.id} className="toast" style={{ background: bg, border: `1px solid ${border}` }} onClick={() => dismiss(t.id)}>
+            <span style={{ fontSize: 16, flexShrink: 0 }}>{icons[t.type]}</span>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.title}</p>
+              {t.msg && <p style={{ fontSize: 11, color: C.textDim, marginTop: 2 }}>{t.msg}</p>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ══ SIDEBAR ══════════════════════════════════════════════════ */
+const NAV = [
+  { id: "dashboard", icon: "◈", label: "Dashboard",       emoji: "📊" },
+  { id: "strategy",  icon: "⟨/⟩", label: "Strategy Editor", emoji: "💻" },
+  { id: "backtest",  icon: "⏱",  label: "Backtesting",     emoji: "⏱" },
+  { id: "live",      icon: "◉",  label: "Live Trading",    emoji: "🔴" },
+  { id: "risk",      icon: "⛨",  label: "Risk Mgmt",       emoji: "🛡" },
+  { id: "logs",      icon: "☰",  label: "Trade Logs",      emoji: "📋" },
+];
+
+function Sidebar({ active, setActive, liveActive, open, onClose }) {
+  return (
+    <>
+      {open && <div className={`sidebar-overlay ${open ? "visible" : ""}`} onClick={onClose} style={{ display: open ? "block" : "none" }} />}
+      <aside className={`sidebar ${open ? "open" : "closed"}`}>
+        {/* Logo */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 20px", borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ width: 32, height: 32, borderRadius: 10, background: `linear-gradient(135deg,${C.accent},${C.teal})`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 15, color: "#fff", flexShrink: 0 }}>A</div>
+          <span style={{ fontFamily: "IBM Plex Mono", fontWeight: 700, fontSize: 15, color: C.text }}>AlgoLab</span>
+          <span style={{ marginLeft: "auto", fontSize: 11, fontFamily: "IBM Plex Mono", background: "#0c2a1a", color: C.profit, padding: "2px 6px", borderRadius: 6 }}>v2.1</span>
+          <button onClick={onClose} style={{ background: "transparent", color: C.muted, fontSize: 16, marginLeft: 4 }} className="hide-desktop">✕</button>
+        </div>
+
+        {/* Nav label */}
+        <div style={{ padding: "16px 20px 8px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em", color: C.muted }}>Navigation</div>
+
+        {/* Nav items */}
+        <nav style={{ flex: 1, padding: "0 10px", display: "flex", flexDirection: "column", gap: 2, overflowY: "auto" }}>
+          {NAV.map(n => (
+            <button key={n.id} className={`nav-item ${active === n.id ? "active" : ""}`}
+              onClick={() => { setActive(n.id); onClose(); }}>
+              <span style={{ fontFamily: "IBM Plex Mono", fontSize: 15, width: 20, textAlign: "center", flexShrink: 0 }}>{n.icon}</span>
+              {n.label}
+              {n.id === "live" && liveActive && (
+                <span className="pulse" style={{ marginLeft: "auto", width: 8, height: 8, borderRadius: "50%", background: C.profit, display: "inline-block", flexShrink: 0 }} />
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {/* User */}
+        <div style={{ padding: "14px 20px", borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 28, height: 28, borderRadius: "50%", background: C.accentDim, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "#fff", flexShrink: 0 }}>RK</div>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ fontSize: 12, fontWeight: 600, color: C.text }}>Rahul Kumar</p>
+            <p style={{ fontSize: 11, color: C.muted }}>Pro Trader</p>
+          </div>
+          <div style={{ marginLeft: "auto", width: 8, height: 8, borderRadius: "50%", background: C.profit, flexShrink: 0 }} />
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/* ══ BOTTOM NAV ═══════════════════════════════════════════════ */
+function BottomNav({ active, setActive, liveActive }) {
+  return (
+    <nav className="bottom-nav">
+      {NAV.map(n => (
+        <button key={n.id} className={`bottom-nav-item ${active === n.id ? "active" : ""}`} onClick={() => setActive(n.id)}>
+          {n.id === "live" && liveActive && <span className="nav-dot pulse" />}
+          <span className="nav-emoji">{n.emoji}</span>
+          <span>{n.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/* ══ HEADER ═══════════════════════════════════════════════════ */
+function Header({ liveActive, setLiveActive, balance, todayPnl, toast, onMenu }) {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => { const t = setInterval(() => setTime(new Date()), 1000); return () => clearInterval(t); }, []);
+
+  const risk = todayPnl < -3000 ? "Locked" : todayPnl < -1500 ? "Moderate" : "Safe";
+  const riskColor = { Safe: C.profit, Moderate: C.warn, Locked: C.loss }[risk];
+  const riskBg    = { Safe: "#0c2a1a", Moderate: "#1c1505", Locked: "#200808" }[risk];
+  const riskDot   = { Safe: "🟢", Moderate: "🟡", Locked: "🔴" }[risk];
+
+  const toggle = () => {
+    if (risk === "Locked") { toast("Trading Locked", "Daily loss limit reached.", "error"); return; }
+    setLiveActive(v => { toast(v ? "Live Stopped" : "Live Started", v ? "Orders paused." : "Engine active.", v ? "warn" : "success"); return !v; });
+  };
+
+  return (
+    <header className="header">
+      {/* Hamburger */}
+      <button className="hamburger btn btn-ghost btn-sm" onClick={onMenu} style={{ padding: "7px 9px" }}>
+        <svg width="18" height="14" viewBox="0 0 18 14"><rect width="18" height="2" rx="1" fill={C.text}/><rect y="6" width="13" height="2" rx="1" fill={C.text}/><rect y="12" width="18" height="2" rx="1" fill={C.text}/></svg>
+      </button>
+
+      {/* Mobile logo */}
+      <span style={{ fontFamily: "IBM Plex Mono", fontWeight: 700, fontSize: 14, color: C.text }} className="hide-desktop">AlgoLab</span>
+
+      {/* Spacer on desktop */}
+      <div style={{ flex: 1 }} />
+
+      {/* Time */}
+      <span className="hide-mobile mono" style={{ fontSize: 12, color: C.muted }}>{time.toLocaleTimeString("en-IN", { hour12: false })}</span>
+
+      {/* Balance */}
+      <div className="header-balance" style={{ textAlign: "right" }}>
+        <div style={{ fontSize: 11, color: C.muted }}>Balance</div>
+        <div className="mono" style={{ fontSize: 13, fontWeight: 700, color: C.text }}>₹{balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>
+      </div>
+      <div className="vdiv header-balance" />
+
+      {/* P&L */}
+      <div style={{ textAlign: "right" }}>
+        <div style={{ fontSize: 11, color: C.muted }} className="hide-mobile">Today P&L</div>
+        <div className="mono" style={{ fontSize: 13, fontWeight: 700, color: todayPnl >= 0 ? C.profit : C.loss }}>
+          {todayPnl >= 0 ? "+" : ""}₹{Math.abs(todayPnl).toFixed(0)}
+        </div>
+      </div>
+      <div className="vdiv header-risk" />
+
+      {/* Risk */}
+      <div className="header-risk" style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 10, background: riskBg, border: `1px solid ${riskColor}55` }}>
+        <span style={{ fontSize: 12 }}>{riskDot}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: riskColor }}>{risk}</span>
+      </div>
+
+      {/* Live toggle */}
+      <button onClick={toggle} style={{
+        display: "flex", alignItems: "center", gap: 7, padding: "8px 14px", borderRadius: 12,
+        fontSize: 13, fontWeight: 700, color: "#fff", flexShrink: 0,
+        background: liveActive ? `linear-gradient(135deg,#7f1d1d,${C.loss})` : `linear-gradient(135deg,${C.accentDim},${C.accent})`,
+        boxShadow: liveActive ? `0 0 14px ${C.loss}55` : `0 0 14px ${C.accent}55`,
+      }}>
+        <span className={liveActive ? "pulse" : ""} style={{ width: 7, height: 7, borderRadius: "50%", background: "#fff", display: "inline-block" }} />
+        {liveActive ? "Stop Live" : "Start Live"}
+      </button>
+    </header>
+  );
+}
+
+/* ══ DASHBOARD ════════════════════════════════════════════════ */
+function Dashboard({ positions, setPositions, toast }) {
+  const [tf, setTf] = useState("1D");
+  const [closeTarget, setCloseTarget] = useState(null);
+
+  const metrics = [
+    { label: "Win Rate",      value: "67.4%", sub: "89 trades",  color: C.profit, icon: "📈" },
+    { label: "Max Drawdown",  value: "−4.2%", sub: "₹4,200 drop", color: C.loss,   icon: "📉" },
+    { label: "Sharpe Ratio",  value: "1.84",  sub: "Annualized", color: C.accent, icon: "⚡" },
+    { label: "Profit Factor", value: "2.31",  sub: "P/L ratio",  color: C.teal,   icon: "💎" },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <Modal open={!!closeTarget} title="Close Position"
+        msg={`Close ${closeTarget?.symbol} (${closeTarget?.qty} units) at market?`}
+        confirmLabel="Close Position" confirmColor={C.loss}
+        onConfirm={() => { setPositions(v => v.filter(p => p.id !== closeTarget.id)); toast("Closed", `${closeTarget.symbol} exited.`, "success"); setCloseTarget(null); }}
+        onCancel={() => setCloseTarget(null)} />
+
+      {/* Equity Curve */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-3">
+          <SectionHead title="Equity Curve" sub="Intraday capital progression" />
+          <div className="flex gap-2">
+            {["1D","1W","1M"].map(t => (
+              <button key={t} className="btn btn-sm" onClick={() => { setTf(t); toast(`Chart: ${t}`, "", "info"); }}
+                style={{ background: tf===t ? C.accent : C.border, color: tf===t ? "#fff" : C.textDim }}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ position: "relative" }}>
+          <EquityLine points={EQUITY_MAP[tf]} h={120} />
+          <span className="mono" style={{ position: "absolute", top: 6, right: 6, fontSize: 11, background: "#0c2a1a", color: C.profit, padding: "2px 8px", borderRadius: 8 }}>+2.34% today</span>
+        </div>
+        <div style={{ display: "flex", gap: 20, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}`, overflowX: "auto" }}>
+          {[["Open","₹1,00,000"],["High","₹1,02,890"],["Current","₹1,02,347"],["Drawdown","−₹1,200"]].map(([l,v]) => (
+            <div key={l} style={{ flexShrink: 0 }}>
+              <div style={{ fontSize: 11, color: C.muted }}>{l}</div>
+              <div className="mono" style={{ fontSize: 13, fontWeight: 600, color: C.text, marginTop: 2 }}>{v}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Metrics */}
+      <div className="grid-4">
+        {metrics.map(m => (
+          <div key={m.label} className="metric-card" onClick={() => toast(m.label, m.sub, "info")}>
+            <div className="flex items-center justify-between mb-2">
+              <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", color: C.muted }}>{m.label}</span>
+              <span style={{ fontSize: 18 }}>{m.icon}</span>
+            </div>
+            <div className="mono" style={{ fontSize: 22, fontWeight: 800, color: m.color, marginBottom: 10 }}>{m.value}</div>
+            <div className="flex items-center justify-between">
+              <span style={{ fontSize: 11, color: C.textDim }}>{m.sub}</span>
+              <MiniLine color={m.color} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Positions */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-3">
+          <SectionHead title="Open Positions" sub={`${positions.length} active`} />
+          <Badge label="● Live" color={C.profit} bg="#0c2a1a" />
+        </div>
+        {positions.length === 0 ? (
+          <div style={{ padding: "32px 0", textAlign: "center", color: C.muted }}>
+            <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
+            <div>No open positions</div>
+          </div>
+        ) : (
+          <div className="tbl-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  {["Symbol","Side","Qty","Entry","LTP","P&L","Action"].map(h => <th key={h}>{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {positions.map(p => (
+                  <tr key={p.id}>
+                    <td className="mono nowrap" style={{ fontWeight: 600, color: C.text }}>{p.symbol}</td>
+                    <td><Badge label={p.side} color={p.side==="BUY"?C.profit:C.loss} bg={p.side==="BUY"?"#0c2a1a":"#200808"} /></td>
+                    <td className="mono" style={{ color: C.textDim }}>{p.qty}</td>
+                    <td className="mono nowrap" style={{ color: C.textDim }}>₹{p.entry}</td>
+                    <td className="mono nowrap" style={{ fontWeight: 600, color: C.text }}>₹{p.ltp}</td>
+                    <td className="mono nowrap" style={{ fontWeight: 700, color: p.pnl>=0?C.profit:C.loss }}>{p.pnl>=0?"+":""}₹{p.pnl.toFixed(0)}</td>
+                    <td>
+                      <button className="btn btn-sm" onClick={() => setCloseTarget(p)}
+                        style={{ background: "#200808", color: C.loss, border: `1px solid ${C.loss}44` }}>Close</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ══ STRATEGY EDITOR ══════════════════════════════════════════ */
+const DEF_CODE = `# AlgoLab Strategy: VWAP Momentum Breakout
+# Author: Rahul Kumar | Version: 2.1.0
+
+import pandas as pd
+import numpy as np
+
+class VWAPMomentum:
+    def __init__(self, symbol="NIFTY", lot_size=50):
+        self.symbol = symbol
+        self.lot_size = lot_size
+
+    def calculate_vwap(self, df):
+        tp = (df['high'] + df['low'] + df['close']) / 3
+        return (tp * df['volume']).cumsum() / df['volume'].cumsum()
+
+    def generate_signal(self, df):
+        df['vwap']      = self.calculate_vwap(df)
+        df['momentum']  = df['close'].pct_change(5)
+        df['vol_ratio'] = df['volume'] / df['volume'].rolling(20).mean()
+        latest = df.iloc[-1]
+        if latest['close'] > latest['vwap'] * 1.002 and \\
+           latest['momentum'] > 0.003 and latest['vol_ratio'] > 1.5:
+            return "BUY"
+        elif latest['close'] < latest['vwap'] * 0.998 and \\
+             latest['momentum'] < -0.003:
+            return "SELL"
+        return "HOLD"
+`;
+
+function StrategyEditor({ toast, setActive }) {
+  const [lang, setLang] = useState("Python");
+  const [code, setCode] = useState(DEF_CODE);
+  const [saved, setSaved] = useState(DEF_CODE);
+  const [running, setRunning] = useState(false);
+  const [deploying, setDeploying] = useState(false);
+  const dirty = code !== saved;
+
+  const doSave = () => { setSaved(code); toast("Saved", "strategy.py saved.", "success"); };
+  const doReset = () => { setCode(saved); toast("Reset", "Restored to saved.", "info"); };
+  const doBacktest = () => {
+    if (dirty) { toast("Unsaved", "Save before backtest.", "warn"); return; }
+    setRunning(true); toast("Backtest Started", "Running on NIFTY 5min…", "info");
+    setTimeout(() => { setRunning(false); toast("Done", "Win Rate 67.4% — see Backtesting.", "success"); setTimeout(() => setActive("backtest"), 1000); }, 2800);
+  };
+  const doDeploy = () => {
+    if (dirty) { toast("Unsaved", "Save before deploy.", "warn"); return; }
+    setDeploying(true); toast("Deploying…", "Connecting to broker API…", "info");
+    setTimeout(() => { setDeploying(false); toast("Deployed!", "VWAP Momentum is live.", "success"); setTimeout(() => setActive("live"), 1000); }, 3000);
+  };
+
+  const lines = code.split("\n");
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <SectionHead title="Strategy Editor" sub="Write, test, and deploy your trading logic" />
+        <div className="flex gap-2">
+          {["Python","C++"].map(l => (
+            <button key={l} className="btn btn-sm" onClick={() => { setLang(l); toast(`Switched to ${l}`, "", "info"); }}
+              style={{ background: lang===l ? C.accent : C.border, color: lang===l ? "#fff" : C.textDim }}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Editor card */}
+      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+        {/* Title bar */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 16px", borderBottom: `1px solid ${C.border}`, background: "#0f1a28" }}>
+          <div style={{ display: "flex", gap: 6 }}>
+            {["#ef4444","#f59e0b","#22c55e"].map(c => <div key={c} style={{ width: 11, height: 11, borderRadius: "50%", background: c }} />)}
+          </div>
+          <span className="mono" style={{ fontSize: 12, color: C.muted, marginLeft: 6 }}>
+            strategy.py {dirty && <span style={{ color: C.warn }}>●</span>}
+          </span>
+          <span style={{ marginLeft: "auto", fontSize: 11, background: "#0c2a1a", color: C.profit, padding: "2px 8px", borderRadius: 6, fontFamily: "IBM Plex Mono" }}>
+            ● {lang}
+          </span>
+        </div>
+
+        {/* Code */}
+        <div className="editor-wrap">
+          <div className="line-nums hide-mobile">
+            {lines.map((_, i) => <div key={i}>{i + 1}</div>)}
+          </div>
+          <textarea className="code-area" value={code} onChange={e => setCode(e.target.value)}
+            spellCheck={false} rows={lines.length + 2} />
+        </div>
+      </div>
+
+      {/* Buttons */}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn" onClick={doSave} style={{ background: dirty ? C.accent : C.border, color: dirty ? "#fff" : C.textDim }}>💾 Save</button>
+        <button className="btn btn-ghost" onClick={doReset}>↺ Reset</button>
+        <button className="btn" onClick={doBacktest} disabled={running}
+          style={{ background: running ? C.border : `${C.accent}22`, color: running ? C.muted : C.accent, border: `1px solid ${running ? "transparent" : C.accent + "44"}` }}>
+          {running ? "⏳ Running…" : "▶ Run Backtest"}
+        </button>
+        <button className="btn" onClick={doDeploy} disabled={deploying}
+          style={{ background: deploying ? C.border : `${C.teal}22`, color: deploying ? C.muted : C.teal, border: `1px solid ${deploying ? "transparent" : C.teal + "44"}` }}>
+          {deploying ? "⏳ Deploying…" : "🚀 Deploy Live"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ══ BACKTEST ═════════════════════════════════════════════════ */
+function Backtest({ toast }) {
+  const [tf, setTf] = useState("5m");
+  const [running, setRunning] = useState(false);
+  const [res, setRes] = useState({ net: "+₹24,350", trades: 89, wr: "67.4%", dd: "−₹4,200", pf: "2.31", avg: "+₹273" });
+
+  const rerun = () => {
+    setRunning(true); toast("Running…", "Fetching OHLCV data…", "info");
+    setTimeout(() => {
+      const n = +(20000 + Math.random() * 10000).toFixed(0);
+      setRes({ net: `+₹${n.toLocaleString()}`, trades: ~~(80+Math.random()*20), wr: `${(60+Math.random()*15).toFixed(1)}%`, dd: `−₹${~~(3000+Math.random()*2000)}`, pf: (1.8+Math.random()*.8).toFixed(2), avg: `+₹${~~(200+Math.random()*150)}` });
+      setRunning(false); toast("Complete", "Results updated.", "success");
+    }, 2500);
+  };
+
+  const exportCSV = () => {
+    const csv = ["Time,Symbol,Side,Qty,Entry,Exit,PnL", ...ALL_TRADES.map(t => `${t.time},${t.symbol},${t.side},${t.qty},${t.price},${t.exit},${t.pnl}`)].join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"})); a.download = "backtest.csv"; a.click();
+    toast("Exported", "backtest.csv downloaded.", "success");
+  };
+
+  const summaryItems = [
+    ["Net Profit", res.net, C.profit], ["Total Trades", String(res.trades), C.accent],
+    ["Avg Trade", res.avg, C.teal],    ["Win Rate", res.wr, C.profit],
+    ["Max DD", res.dd, C.loss],        ["Profit Factor", res.pf, C.teal],
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
+        <SectionHead title="Backtesting Engine" sub="NIFTY 50 · Jan–Mar 2024" />
+        <div className="flex gap-2">
+          <button className="btn btn-teal btn-sm" onClick={exportCSV}>Export</button>
+          <button className="btn btn-sm" onClick={rerun} disabled={running}
+            style={{ background: running ? C.border : C.accent, color: running ? C.muted : "#fff" }}>
+            {running ? "⏳…" : "▶ Re-Run"}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid-3">
+        {summaryItems.map(([l,v,c]) => (
+          <div key={l} onClick={() => toast(l, v, "info")}
+            style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+            <span style={{ fontSize: 12, color: C.muted }}>{l}</span>
+            <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: c }}>{v}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>Price Chart — NIFTY FUT</span>
+          <div className="flex gap-2">
+            {["1m","5m","15m","1h"].map(t => (
+              <button key={t} className="btn btn-sm mono" onClick={() => { setTf(t); toast(`TF: ${t}`, "", "info"); }}
+                style={{ background: tf===t ? C.accent : C.border, color: tf===t ? "#fff" : C.textDim }}>{t}</button>
+            ))}
+          </div>
+        </div>
+        <CandleChart tf={tf} />
+      </div>
+
+      <div className="card">
+        <div className="flex items-center justify-between mb-3">
+          <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>Trade History</span>
+          <button className="btn btn-sm mono" onClick={exportCSV} style={{ background: "#0c2a1a", color: C.profit }}>
+            {ALL_TRADES.length} trades · Export
+          </button>
+        </div>
+        <div className="tbl-wrap">
+          <table className="tbl">
+            <thead><tr>{["Time","Symbol","Side","Qty","Entry","Exit","P&L"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+            <tbody>
+              {ALL_TRADES.map((t,i) => (
+                <tr key={i} onClick={() => toast(t.symbol, `P&L: ₹${t.pnl}`, t.pnl>=0?"success":"error")}>
+                  <td className="mono nowrap" style={{ color: C.muted }}>{t.time}</td>
+                  <td className="mono nowrap" style={{ fontWeight: 600, color: C.text }}>{t.symbol}</td>
+                  <td><Badge label={t.side} color={t.side==="BUY"?C.profit:C.loss} bg={t.side==="BUY"?"#0c2a1a":"#200808"} /></td>
+                  <td className="mono" style={{ color: C.textDim }}>{t.qty}</td>
+                  <td className="mono nowrap" style={{ color: C.textDim }}>{t.price}</td>
+                  <td className="mono nowrap" style={{ color: C.textDim }}>{t.exit}</td>
+                  <td className="mono nowrap" style={{ fontWeight: 700, color: t.pnl>=0?C.profit:C.loss }}>{t.pnl>=0?"+":""}₹{t.pnl}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══ LIVE TRADING ═════════════════════════════════════════════ */
+function LiveTrading({ liveActive, toast }) {
+  const [price, setPrice] = useState(24388.5);
+  const [hasPos, setHasPos] = useState(true);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [slEdit, setSlEdit] = useState(false);
+  const [slVal, setSlVal] = useState("24280.0");
+  const [tgtEdit, setTgtEdit] = useState(false);
+  const [tgtVal, setTgtVal] = useState("24450.0");
+
+  useEffect(() => {
+    if (!liveActive) return;
+    const t = setInterval(() => setPrice(p => +(p + (Math.random()-.5)*6).toFixed(1)), 800);
+    return () => clearInterval(t);
+  }, [liveActive]);
+
+  const entry = 24318.5;
+  const sl = parseFloat(slVal), tgt = parseFloat(tgtVal);
+  const pnl = hasPos ? (price - entry) * 50 : 0;
+  const pct = hasPos ? Math.max(0, Math.min(100, ((price-sl)/(tgt-sl))*100)) : 0;
+
+  return (
+    <div className="space-y-4">
+      <Modal open={confirmClose} title="Close Position"
+        msg={`Close NIFTY FUT @ ₹${price.toFixed(1)}?\nEst. P&L: ${pnl>=0?"+":""}₹${pnl.toFixed(2)}`}
+        confirmLabel="Close Now" confirmColor={C.loss}
+        onConfirm={() => { setHasPos(false); setConfirmClose(false); toast("Closed", `P&L: ${pnl>=0?"+":""}₹${pnl.toFixed(2)}`, pnl>=0?"success":"warn"); }}
+        onCancel={() => setConfirmClose(false)} />
+
+      <div className="flex items-center justify-between">
+        <SectionHead title="Live Trading" sub="Real-time market feed and position control" />
+        {liveActive ? <Badge label="● LIVE" color={C.profit} bg="#0c2a1a" /> : <Badge label="○ OFFLINE" color={C.muted} bg={C.border} />}
+      </div>
+
+      {/* Price + Position grid */}
+      <div className="grid-2">
+        {/* Price card */}
+        <div className="card">
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", color: C.muted, marginBottom: 6 }}>NIFTY FUT — Live Price</div>
+          <div className="flex items-center gap-3" style={{ marginBottom: 12 }}>
+            <span className="mono" style={{ fontSize: 32, fontWeight: 900, color: C.text }}>{price.toFixed(1)}</span>
+            <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: price > entry ? C.profit : C.loss }}>
+              {price>entry?"▲":"▼"} {Math.abs(price-entry).toFixed(1)}
+            </span>
+          </div>
+          <EquityLine points={Array.from({length:30},(_,i)=>({y:24320+Math.sin(i/4)*60+i*2}))} h={70} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
+            {[["Open","24305"],["High","24412"],["Low","24288"]].map(([l,v]) => (
+              <div key={l}><div style={{ fontSize: 11, color: C.muted }}>{l}</div><div className="mono" style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{v}</div></div>
+            ))}
+          </div>
+        </div>
+
+        {/* Position card */}
+        <div className="card">
+          <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", color: C.muted }}>Current Position</div>
+            {hasPos ? <Badge label="LONG" color={C.profit} bg="#0c2a1a" /> : <Badge label="FLAT" color={C.muted} bg={C.border} />}
+          </div>
+          {hasPos ? (
+            <div className="space-y-3">
+              {[["Entry Price",`₹${entry}`],["Quantity","1 Lot (50u)"],["Strategy","VWAP Momentum"]].map(([l,v]) => (
+                <div key={l} className="flex justify-between">
+                  <span style={{ fontSize: 13, color: C.textDim }}>{l}</span>
+                  <span className="mono" style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{v}</span>
+                </div>
+              ))}
+              <div className="flex justify-between" style={{ paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
+                <span style={{ fontSize: 13, color: C.textDim }}>Unrealized P&L</span>
+                <span className="mono" style={{ fontSize: 15, fontWeight: 800, color: pnl>=0?C.profit:C.loss }}>{pnl>=0?"+":""}₹{pnl.toFixed(2)}</span>
+              </div>
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: "24px 0" }}>
+              <div style={{ fontSize: 30, marginBottom: 8 }}>📭</div>
+              <div style={{ color: C.muted, fontSize: 13, marginBottom: 12 }}>No open position</div>
+              <button className="btn btn-primary btn-sm" onClick={() => { setHasPos(true); toast("Opened", `BUY NIFTY FUT @ ₹${price.toFixed(1)}`, "success"); }}>+ Open Position</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* R/R meter */}
+      <div className="card">
+        <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
+          <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>Risk / Reward Meter</span>
+          <span className="mono" style={{ fontSize: 12, color: C.muted }}>R:R = 1:2.5</span>
+        </div>
+
+        {/* Progress bar */}
+        <div className="progress-track" style={{ marginBottom: 12 }}>
+          <div className="progress-fill" style={{ width: `${pct}%`, background: `linear-gradient(90deg,${C.loss},${C.warn},${C.profit})` }} />
+        </div>
+        <div style={{ textAlign: "center", fontSize: 12, color: C.textDim, marginBottom: 14 }}>
+          {hasPos ? `${pct.toFixed(0)}% to target` : "No active position"}
+        </div>
+
+        {/* SL / Target row */}
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10, marginBottom: 16, fontSize: 13 }}>
+          {/* Stop Loss */}
+          <div className="flex items-center gap-2">
+            <div style={{ width: 12, height: 12, borderRadius: 3, background: C.loss, flexShrink: 0 }} />
+            <span style={{ color: C.textDim }}>SL</span>
+            {slEdit ? (
+              <div className="flex gap-1">
+                <input value={slVal} onChange={e => setSlVal(e.target.value)}
+                  style={{ width: 78, padding: "3px 8px", borderRadius: 8, background: C.bg, border: `1px solid ${C.border}`, color: C.text, fontSize: 12 }} />
+                <button className="btn btn-sm" onClick={() => { setSlEdit(false); toast("SL Updated", `₹${slVal}`, "success"); }} style={{ background: C.profit, color:"#fff", padding:"4px 8px" }}>✓</button>
+                <button className="btn btn-sm btn-ghost" onClick={() => setSlEdit(false)} style={{ padding:"4px 8px" }}>✕</button>
+              </div>
+            ) : (
+              <button onClick={() => setSlEdit(true)} className="mono" style={{ fontWeight: 700, color: C.loss, background: "transparent", textDecoration: "underline", fontSize: 13 }}>₹{slVal}</button>
+            )}
+          </div>
+
+          {/* Current */}
+          <div className="mono" style={{ fontSize: 13, color: C.muted }}>
+            Now: <span style={{ fontWeight: 700, color: C.text }}>₹{price.toFixed(1)}</span>
+          </div>
+
+          {/* Target */}
+          <div className="flex items-center gap-2">
+            <span style={{ color: C.textDim }}>Target</span>
+            {tgtEdit ? (
+              <div className="flex gap-1">
+                <input value={tgtVal} onChange={e => setTgtVal(e.target.value)}
+                  style={{ width: 78, padding: "3px 8px", borderRadius: 8, background: C.bg, border: `1px solid ${C.border}`, color: C.text, fontSize: 12 }} />
+                <button className="btn btn-sm" onClick={() => { setTgtEdit(false); toast("Target Updated", `₹${tgtVal}`, "success"); }} style={{ background: C.profit, color:"#fff", padding:"4px 8px" }}>✓</button>
+                <button className="btn btn-sm btn-ghost" onClick={() => setTgtEdit(false)} style={{ padding:"4px 8px" }}>✕</button>
+              </div>
+            ) : (
+              <button onClick={() => setTgtEdit(true)} className="mono" style={{ fontWeight: 700, color: C.profit, background: "transparent", textDecoration: "underline", fontSize: 13 }}>₹{tgtVal}</button>
+            )}
+            <div style={{ width: 12, height: 12, borderRadius: 3, background: C.profit, flexShrink: 0 }} />
+          </div>
+        </div>
+
+        <button className="btn btn-danger w-full" onClick={() => setConfirmClose(true)} disabled={!hasPos}
+          style={{ justifyContent: "center", padding: "13px", fontSize: 14, boxShadow: hasPos ? `0 0 20px ${C.loss}44` : "none" }}>
+          ✕ Manual Close Position
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ══ RISK MANAGEMENT ══════════════════════════════════════════ */
+function RiskManagement({ toast }) {
+  const [kill, setKill] = useState(false);
+  const [killModal, setKillModal] = useState(false);
+  const [fields, setFields] = useState({ riskPct: "1.5", maxLoss: "5000", maxTrades: "10" });
+  const [saveDone, setSaveDone] = useState(false);
+
+  const doSave = () => {
+    setSaveDone(true);
+    toast("Saved", `Risk ${fields.riskPct}% | MaxLoss ₹${fields.maxLoss}`, "success");
+    setTimeout(() => setSaveDone(false), 2000);
+  };
+  const doReset = () => { setFields({ riskPct: "1.5", maxLoss: "5000", maxTrades: "10" }); toast("Reset", "Defaults restored.", "info"); };
+
+  return (
+    <div className="space-y-4">
+      <Modal open={killModal} title="⚠️ Activate Kill Switch"
+        msg="This will immediately cancel ALL open orders and flatten ALL positions. Cannot be undone."
+        confirmLabel="Activate" confirmColor={C.loss}
+        onConfirm={() => { setKill(true); setKillModal(false); toast("Kill Switch ON", "All trading halted.", "error"); }}
+        onCancel={() => setKillModal(false)} />
+
+      <SectionHead title="Risk Management" sub="Configure global risk parameters" />
+
+      {/* Kill switch card */}
+      <div style={{
+        borderRadius: 16, padding: 18,
+        background: kill ? "#200808" : C.card,
+        border: `1px solid ${kill ? C.loss + "99" : C.border}`,
+        boxShadow: kill ? `0 0 28px ${C.loss}33` : "none",
+        transition: "all .3s",
+      }}>
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+          <div>
+            <div style={{ fontWeight: 700, color: kill ? C.loss : C.text, fontSize: 14 }}>🔴 Emergency Kill Switch</div>
+            <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Cancel all orders & flatten all positions</div>
+            {kill && <div className="pulse" style={{ color: C.loss, fontSize: 12, fontWeight: 700, marginTop: 6 }}>● ACTIVE — Trading halted</div>}
+          </div>
+          <button className="btn" onClick={() => kill ? (setKill(false), toast("Kill Off", "Trading restored.", "success")) : setKillModal(true)}
+            style={{ background: kill ? C.loss : C.border, color: kill ? "#fff" : C.textDim, boxShadow: kill ? `0 0 14px ${C.loss}55` : "none", minWidth: 140 }}>
+            {kill ? "Deactivate" : "Activate Kill Switch"}
+          </button>
+        </div>
+      </div>
+
+      {/* Fields */}
+      <div className="grid-2">
+        {[
+          { key: "riskPct", label: "Risk Per Trade (%)", hint: "Max capital at risk per trade", suf: "%" },
+          { key: "maxLoss", label: "Max Daily Loss (₹)", hint: "Auto-halt when breached", suf: "₹" },
+          { key: "maxTrades", label: "Max Trades / Day", hint: "Total order limit per session", suf: "#" },
+        ].map(f => (
+          <div key={f.key} className="card">
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", color: C.muted, marginBottom: 4 }}>{f.label}</div>
+            <div style={{ fontSize: 12, color: C.textDim, marginBottom: 10 }}>{f.hint}</div>
+            <div className="flex gap-2 items-center">
+              <span className="mono" style={{ color: C.muted, fontSize: 14 }}>{f.suf}</span>
+              <input type="number" value={fields[f.key]} onChange={e => setFields(v => ({ ...v, [f.key]: e.target.value }))}
+                style={{ flex: 1, background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: "8px 12px", color: C.text, fontSize: 13 }} />
+            </div>
+          </div>
+        ))}
+
+        {/* Usage */}
+        <div className="card">
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".07em", color: C.muted, marginBottom: 4 }}>Daily Usage</div>
+          <div style={{ fontSize: 12, color: C.textDim, marginBottom: 12 }}>Risk consumed today</div>
+          <div className="space-y-3">
+            {[["Capital Used", 38, C.accent], ["Daily Loss", 47, C.warn], ["Trade Count", 30, C.teal]].map(([l,p,c]) => (
+              <div key={l}>
+                <div className="flex justify-between" style={{ marginBottom: 4 }}>
+                  <span style={{ fontSize: 12, color: C.muted }}>{l}</span>
+                  <span className="mono" style={{ fontSize: 12, color: c }}>{p}%</span>
+                </div>
+                <div className="progress-track"><div className="progress-fill" style={{ width: `${p}%`, background: c }} /></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-3 flex-wrap">
+        <button className="btn" onClick={doSave} style={{ background: saveDone ? C.profit : C.accent, color: "#fff" }}>
+          {saveDone ? "✓ Saved!" : "Save Parameters"}
+        </button>
+        <button className="btn btn-ghost" onClick={doReset}>Reset to Defaults</button>
+      </div>
+    </div>
+  );
+}
+
+/* ══ TRADE LOGS ═══════════════════════════════════════════════ */
+function TradeLogs({ toast }) {
+  const all = [...ALL_TRADES, ...ALL_TRADES.map((t,i) => ({ ...t, time:`1${i}:0${i}:00`, pnl:-t.pnl*.4, side:t.side==="BUY"?"SELL":"BUY" }))];
+  const [filter, setFilter] = useState("All");
+  const [showFilter, setShowFilter] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const rows = all.filter(t => {
+    if (filter==="BUY"    && t.side!=="BUY")    return false;
+    if (filter==="SELL"   && t.side!=="SELL")   return false;
+    if (filter==="Profit" && t.pnl<=0)          return false;
+    if (filter==="Loss"   && t.pnl>=0)          return false;
+    if (search && !t.symbol.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const exportCSV = () => {
+    const csv = ["#,Time,Symbol,Side,Qty,Entry,Exit,PnL", ...rows.map((t,i) => `${i+1},${t.time},${t.symbol},${t.side},${t.qty},${t.price},${t.exit},${t.pnl}`)].join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = "trade_logs.csv"; a.click();
+    toast("Exported", `${rows.length} trades saved.`, "success");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <SectionHead title="Trade Logs" sub="Complete execution history" />
+        <div className="flex gap-2">
+          <button className="btn btn-teal btn-sm" onClick={exportCSV}>Export CSV</button>
+          <button className="btn btn-sm" onClick={() => setShowFilter(v => !v)}
+            style={{ background: showFilter ? C.accent : C.border, color: showFilter ? "#fff" : C.textDim }}>
+            ⚙ Filter {filter!=="All" && `(${filter})`}
+          </button>
+        </div>
+      </div>
+
+      {showFilter && (
+        <div className="card">
+          <div className="flex flex-wrap gap-3">
+            <div className="flex gap-2 items-center flex-wrap">
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>Side:</span>
+              {["All","BUY","SELL"].map(f => (
+                <button key={f} className="btn btn-sm" onClick={() => setFilter(f)}
+                  style={{ background: filter===f ? C.accent : C.border, color: filter===f ? "#fff" : C.textDim }}>{f}</button>
+              ))}
+            </div>
+            <div className="flex gap-2 items-center flex-wrap">
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>Result:</span>
+              {["Profit","Loss"].map(f => (
+                <button key={f} className="btn btn-sm" onClick={() => setFilter(p => p===f?"All":f)}
+                  style={{ background: filter===f ? (f==="Profit"?C.profit:C.loss) : C.border, color: filter===f?"#fff":C.textDim }}>{f}</button>
+              ))}
+            </div>
+            <div className="flex gap-2 items-center" style={{ flex: 1, minWidth: 160 }}>
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search symbol…"
+                style={{ flex: 1, background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: "7px 12px", color: C.text, fontSize: 12 }} />
+              <button className="btn btn-ghost btn-sm" onClick={() => { setFilter("All"); setSearch(""); }}>Clear</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="card">
+        <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
+          <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>{rows.length} / {all.length} trades</span>
+          <span className="mono" style={{ fontSize: 12, background: "#0c2a1a", color: C.profit, padding: "3px 10px", borderRadius: 8 }}>
+            +₹{rows.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0).toFixed(0)}
+          </span>
+        </div>
+        <div className="tbl-wrap" style={{ maxHeight: 360, overflowY: "auto" }}>
+          <table className="tbl">
+            <thead style={{ position: "sticky", top: 0, background: C.card }}>
+              <tr>{["#","Time","Symbol","Side","Qty","Entry","Exit","P&L","Status"].map(h=><th key={h}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((t,i) => (
+                <tr key={i} onClick={() => toast(t.symbol, `${t.side} @ ₹${t.price} | P&L ₹${t.pnl.toFixed(1)}`, t.pnl>=0?"success":"error")}>
+                  <td className="mono" style={{ color: C.muted }}>{i+1}</td>
+                  <td className="mono nowrap" style={{ color: C.muted }}>{t.time}</td>
+                  <td className="mono nowrap" style={{ fontWeight: 600, color: C.text }}>{t.symbol}</td>
+                  <td><Badge label={t.side} color={t.side==="BUY"?C.profit:C.loss} bg={t.side==="BUY"?"#0c2a1a":"#200808"} /></td>
+                  <td className="mono" style={{ color: C.textDim }}>{t.qty}</td>
+                  <td className="mono nowrap" style={{ color: C.textDim }}>{t.price}</td>
+                  <td className="mono nowrap" style={{ color: C.textDim }}>{t.exit}</td>
+                  <td className="mono nowrap" style={{ fontWeight: 700, color: t.pnl>=0?C.profit:C.loss }}>{t.pnl>=0?"+":""}₹{Math.abs(t.pnl).toFixed(0)}</td>
+                  <td><Badge label="Closed" color={C.muted} bg={C.border} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══ APP ROOT ═════════════════════════════════════════════════ */
+export default function App() {
+  const [active, setActive] = useState("dashboard");
+  const [liveActive, setLiveActive] = useState(false);
+  const [positions, setPositions] = useState(INIT_POSITIONS);
+  const [sideOpen, setSideOpen] = useState(false);
+  const { toasts, push: toast, dismiss } = useToast();
+  const { isDesktop } = useBreakpoint();
+
+  // Keep sidebar open on desktop, closed on mobile
+  useEffect(() => { setSideOpen(isDesktop); }, [isDesktop]);
+
+  const todayPnl = positions.reduce((s, p) => s + p.pnl, 0);
+
+  const pages = {
+    dashboard: <Dashboard positions={positions} setPositions={setPositions} toast={toast} />,
+    strategy:  <StrategyEditor toast={toast} setActive={setActive} />,
+    backtest:  <Backtest toast={toast} />,
+    live:      <LiveTrading liveActive={liveActive} toast={toast} />,
+    risk:      <RiskManagement toast={toast} />,
+    logs:      <TradeLogs toast={toast} />,
+  };
+
+  return (
+    <>
+      <style>{GLOBAL_CSS}</style>
+
+      <div className="app-root">
+        <Sidebar active={active} setActive={setActive} liveActive={liveActive}
+          open={sideOpen} onClose={() => { if (!isDesktop) setSideOpen(false); }} />
+
+        <div className="main-wrap">
+          <Header liveActive={liveActive} setLiveActive={setLiveActive}
+            balance={102347.50} todayPnl={todayPnl} toast={toast}
+            onMenu={() => setSideOpen(true)} />
+
+          <main className="page">
+            {pages[active]}
+          </main>
+        </div>
+
+        <BottomNav active={active} setActive={setActive} liveActive={liveActive} />
+        <Toasts toasts={toasts} dismiss={dismiss} />
+      </div>
+    </>
+  );
+}

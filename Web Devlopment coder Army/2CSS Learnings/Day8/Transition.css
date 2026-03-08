@@ -1,0 +1,36 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.container{
+    height: 100vh;
+    background-color: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.box{
+    height: 150px;
+    width: 150px;
+    background-color: orange;
+    cursor: pointer;
+    /*transition-property: background-color;*/ /* iss line ye declare karte hai ki ham kis-kis property per ham transition laga rahe hai. */
+    /* transition-property: width; */
+    /* transition-property: height; */
+    /* transition-property: all;
+    transition-duration: 3s;
+    transition-timing-function: ease; */
+    transition: all 3s ease-in 2s; 
+    /* all:It is property selecting. 3s:It is using for time duration. ease-in: it is use for time function. 2s: It is use for transition-delay property */
+    /* search on MDN for better understanding */
+}
+
+.box:hover{
+    background-color: blue;
+    width: 300px;
+    height: 300px;
+}

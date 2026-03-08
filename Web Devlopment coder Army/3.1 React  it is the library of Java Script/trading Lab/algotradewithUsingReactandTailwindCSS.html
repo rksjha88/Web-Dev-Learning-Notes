@@ -1,0 +1,1047 @@
+import { useState, useEffect, useCallback } from "react";
+
+// ─── Color Tokens ─────────────────────────────────────────────────────────────
+const C = {
+  bg: "#0b1120", surface: "#111827", card: "#151f2e", border: "#1e2d40",
+  accent: "#0ea5e9", accentDim: "#0369a1", teal: "#14b8a6",
+  profit: "#22c55e", loss: "#ef4444", warn: "#f59e0b",
+  muted: "#4b6280", text: "#e2e8f0", textDim: "#94a3b8",
+};
+
+const SIDEBAR_W = 240;
+
+// ─── useBreakpoint ────────────────────────────────────────────────────────────
+function useBreakpoint() {
+  const [w, setW] = useState(typeof window !== "undefined" ? window.innerWidth : 1200);
+  useEffect(() => {
+    const fn = () => setW(window.innerWidth);
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  return { isMobile: w < 640, isTablet: w >= 640 && w < 1024, isDesktop: w >= 1024, width: w };
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function ToastContainer({ toasts, dismiss }) {
+  return (
+    <div className="fixed z-50 flex flex-col gap-2"
+      style={{ bottom: 72, right: 12, left: 12, maxWidth: 340, marginLeft: "auto" }}>
+      {toasts.map(t => (
+        <div key={t.id} onClick={() => dismiss(t.id)}
+          className="flex items-start gap-3 px-4 py-3 rounded-xl cursor-pointer w-full"
+          style={{
+            background: t.type === "success" ? "#0c2a1a" : t.type === "error" ? "#200808" : t.type === "warn" ? "#1c1505" : C.card,
+            border: `1px solid ${t.type === "success" ? C.profit : t.type === "error" ? C.loss : t.type === "warn" ? C.warn : C.border}`,
+            boxShadow: "0 8px 24px #00000055", animation: "slideIn 0.2s ease",
+          }}>
+          <span>{t.type === "success" ? "✅" : t.type === "error" ? "❌" : t.type === "warn" ? "⚠️" : "ℹ️"}</span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold truncate" style={{ color: C.text }}>{t.title}</p>
+            {t.msg && <p className="text-xs mt-0.5 truncate" style={{ color: C.textDim }}>{t.msg}</p>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const push = useCallback((title, msg = "", type = "info") => {
+    const id = Date.now();
+    setToasts(v => [...v, { id, title, msg, type }]);
+    setTimeout(() => setToasts(v => v.filter(t => t.id !== id)), 3200);
+  }, []);
+  const dismiss = useCallback(id => setToasts(v => v.filter(t => t.id !== id)), []);
+  return { toasts, push, dismiss };
+}
+
+// ─── Modal ────────────────────────────────────────────────────────────────────
+function Modal({ open, title, msg, confirmLabel = "Confirm", confirmColor = C.accent, onConfirm, onCancel }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "#00000088" }}>
+      <div className="rounded-2xl p-6 w-full max-w-sm" style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 20px 60px #00000066" }}>
+        <h3 className="text-base font-bold mb-2" style={{ color: C.text }}>{title}</h3>
+        <p className="text-sm mb-5" style={{ color: C.textDim }}>{msg}</p>
+        <div className="flex gap-3">
+          <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: C.border, color: C.textDim }}>Cancel</button>
+          <button onClick={onConfirm} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: confirmColor, color: "#fff" }}>{confirmLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Mock Data ────────────────────────────────────────────────────────────────
+const makeEquity = () => { let v = 100000, pts = []; for (let i = 0; i < 60; i++) { v += (Math.random() - 0.42) * 800; pts.push({ x: i, y: Math.max(94000, v) }); } return pts; };
+const EQUITY_MAP = { "1D": makeEquity(), "1W": makeEquity(), "1M": makeEquity() };
+const INIT_POSITIONS = [
+  { id: 1, symbol: "NIFTY 24500 CE", qty: 25, entry: 142.5, ltp: 168.3, pnl: 645.0, side: "BUY" },
+  { id: 2, symbol: "BANKNIFTY FUT", qty: 1, entry: 48210, ltp: 48390, pnl: 180.0, side: "BUY" },
+  { id: 3, symbol: "RELIANCE 2800 PE", qty: 50, entry: 34.2, ltp: 28.6, pnl: -280.0, side: "SELL" },
+];
+const ALL_TRADES = [
+  { time: "09:17:43", symbol: "NIFTY FUT", side: "BUY", qty: 1, price: 24318.5, exit: 24402.0, pnl: 83.5 },
+  { time: "10:03:12", symbol: "BANKNIFTY CE", side: "SELL", qty: 25, price: 88.0, exit: 64.5, pnl: 587.5 },
+  { time: "11:22:05", symbol: "NIFTY FUT", side: "SELL", qty: 1, price: 24488.0, exit: 24512.0, pnl: -24.0 },
+  { time: "12:47:30", symbol: "HDFC BANK FUT", side: "BUY", qty: 1, price: 1624.0, exit: 1648.5, pnl: 24.5 },
+  { time: "14:01:58", symbol: "NIFTY PE", side: "BUY", qty: 50, price: 45.0, exit: 68.0, pnl: 1150.0 },
+  { time: "09:45:11", symbol: "NIFTY FUT", side: "SELL", qty: 1, price: 24350.0, exit: 24290.0, pnl: 60.0 },
+  { time: "10:58:22", symbol: "BANKNIFTY CE", side: "BUY", qty: 25, price: 72.0, exit: 58.0, pnl: -350.0 },
+  { time: "13:30:44", symbol: "RELIANCE FUT", side: "BUY", qty: 1, price: 2810.0, exit: 2848.0, pnl: 38.0 },
+];
+
+// ─── Charts ───────────────────────────────────────────────────────────────────
+function EquitySparkline({ points, h = 140 }) {
+  const minY = Math.min(...points.map(p => p.y));
+  const maxY = Math.max(...points.map(p => p.y));
+  const W = 600;
+  const scaleX = i => (i / (points.length - 1)) * W;
+  const scaleY = y => h - 16 - ((y - minY) / (maxY - minY)) * (h - 32);
+  const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${scaleX(i).toFixed(1)},${scaleY(p.y).toFixed(1)}`).join(" ");
+  const area = d + ` L${W},${h} L0,${h} Z`;
+  return (
+    <svg viewBox={`0 0 ${W} ${h}`} className="w-full" style={{ height: h }}>
+      <defs>
+        <linearGradient id="eq-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={C.teal} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={C.teal} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill="url(#eq-grad)" />
+      <path d={d} fill="none" stroke={C.teal} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={scaleX(points.length - 1)} cy={scaleY(points[points.length - 1].y)} r="4" fill={C.teal} />
+    </svg>
+  );
+}
+
+function CandlestickChart({ tf }) {
+  const seed = tf === "1m" ? 1 : tf === "15m" ? 3 : tf === "1h" ? 7 : 2;
+  const candles = Array.from({ length: 24 }, (_, i) => {
+    const o = 100 + ((i * seed * 17 + 42) % 40);
+    const c = o + (((i * seed * 31 + 13) % 20) - 9);
+    const h = Math.max(o, c) + ((i * seed * 7 + 3) % 8);
+    const l = Math.min(o, c) - ((i * seed * 5 + 2) % 8);
+    return { o, c, h, l, bull: c >= o };
+  });
+  const allY = candles.flatMap(c => [c.h, c.l]);
+  const minY = Math.min(...allY), maxY = Math.max(...allY);
+  const W = 480, H = 140, cw = 13, gap = 7;
+  const sy = y => H - 4 - ((y - minY) / (maxY - minY)) * (H - 8);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }}>
+      {candles.map((c, i) => {
+        const x = i * (cw + gap) + 4;
+        const top = sy(Math.max(c.o, c.c)), bot = sy(Math.min(c.o, c.c));
+        const col = c.bull ? C.profit : C.loss;
+        return (
+          <g key={i}>
+            <line x1={x + cw / 2} y1={sy(c.h)} x2={x + cw / 2} y2={sy(c.l)} stroke={col} strokeWidth="1.5" />
+            <rect x={x} y={top} width={cw} height={Math.max(2, bot - top)} fill={col} rx="1" opacity="0.9" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function MiniSpark({ color = C.teal }) {
+  const pts = Array.from({ length: 20 }, (_, i) => ({ x: i, y: 50 + Math.sin(i * 0.7) * 20 + Math.cos(i * 1.3) * 10 }));
+  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${(p.x / 19) * 100},${100 - p.y}`).join(" ");
+  return (
+    <svg viewBox="0 0 100 100" className="w-14 h-7" preserveAspectRatio="none">
+      <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// ─── Shared ───────────────────────────────────────────────────────────────────
+function Badge({ label, color, bg }) {
+  return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap" style={{ background: bg, color }}>{label}</span>;
+}
+function Card({ children, className = "", style = {} }) {
+  return (
+    <div className={`rounded-2xl p-4 ${className}`} style={{ background: C.card, border: `1px solid ${C.border}`, boxShadow: "0 4px 24px #00000033", ...style }}>
+      {children}
+    </div>
+  );
+}
+function SectionTitle({ title, sub }) {
+  return (
+    <div className="mb-3">
+      <h2 className="text-sm font-bold sm:text-base" style={{ color: C.text }}>{title}</h2>
+      {sub && <p className="text-xs mt-0.5 hidden sm:block" style={{ color: C.muted }}>{sub}</p>}
+    </div>
+  );
+}
+
+// ─── Nav Config ───────────────────────────────────────────────────────────────
+const NAV = [
+  { id: "dashboard", icon: "◈", label: "Dashboard", emoji: "📊" },
+  { id: "strategy", icon: "⟨/⟩", label: "Strategy", emoji: "💻" },
+  { id: "backtest", icon: "⏱", label: "Backtest", emoji: "⏱" },
+  { id: "live", icon: "◉", label: "Live", emoji: "🔴" },
+  { id: "risk", icon: "⛨", label: "Risk", emoji: "🛡" },
+  { id: "logs", icon: "☰", label: "Logs", emoji: "📋" },
+];
+
+// ─── Sidebar (desktop) ────────────────────────────────────────────────────────
+function Sidebar({ active, setActive, liveActive, open, onClose }) {
+  return (
+    <>
+      {/* Mobile overlay */}
+      {open && (
+        <div className="fixed inset-0 z-30 lg:hidden" style={{ background: "#00000066" }} onClick={onClose} />
+      )}
+      <aside
+        className="fixed top-0 h-screen flex flex-col z-40 transition-transform duration-300"
+        style={{
+          width: SIDEBAR_W,
+          background: C.surface,
+          borderRight: `1px solid ${C.border}`,
+          transform: open ? "translateX(0)" : "translateX(-100%)",
+          // Desktop: always visible
+        }}
+      >
+        <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: `1px solid ${C.border}` }}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold flex-shrink-0"
+            style={{ background: `linear-gradient(135deg, ${C.accent}, ${C.teal})` }}>A</div>
+          <span className="text-base font-bold tracking-tight" style={{ color: C.text, fontFamily: "monospace" }}>AlgoLab</span>
+          <span className="ml-auto text-xs px-1.5 py-0.5 rounded" style={{ background: "#0c2a1a", color: C.profit, fontFamily: "monospace" }}>v2.1</span>
+          <button onClick={onClose} className="lg:hidden ml-1 p-1 rounded-lg" style={{ color: C.muted }}>✕</button>
+        </div>
+        <div className="px-5 pt-4 pb-2">
+          <span className="text-xs font-semibold tracking-widest uppercase" style={{ color: C.muted }}>Navigation</span>
+        </div>
+        <nav className="flex flex-col gap-0.5 px-3 flex-1 overflow-y-auto">
+          {NAV.map(n => {
+            const isActive = active === n.id;
+            return (
+              <button key={n.id} onClick={() => { setActive(n.id); onClose(); }}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 text-left w-full"
+                style={{ background: isActive ? `linear-gradient(90deg, ${C.accent}22, ${C.teal}11)` : "transparent", color: isActive ? C.accent : C.textDim, borderLeft: isActive ? `2px solid ${C.accent}` : "2px solid transparent" }}>
+                <span className="w-5 text-center text-base leading-none flex-shrink-0" style={{ fontFamily: "monospace" }}>{n.icon}</span>
+                {n.label}
+                {n.id === "live" && liveActive && <span className="ml-auto w-2 h-2 rounded-full animate-pulse flex-shrink-0" style={{ background: C.profit }} />}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="px-5 py-4" style={{ borderTop: `1px solid ${C.border}` }}>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: C.accentDim, color: "#fff" }}>RK</div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold truncate" style={{ color: C.text }}>Rahul Kumar</p>
+              <p className="text-xs" style={{ color: C.muted }}>Pro Trader</p>
+            </div>
+            <div className="ml-auto w-2 h-2 rounded-full flex-shrink-0" style={{ background: C.profit }} />
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+// ─── Bottom Nav (mobile) ──────────────────────────────────────────────────────
+function BottomNav({ active, setActive, liveActive }) {
+  const visible = NAV.slice(0, 5);
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-30 flex lg:hidden"
+      style={{ background: C.surface, borderTop: `1px solid ${C.border}`, height: 60 }}>
+      {visible.map(n => {
+        const isActive = active === n.id;
+        return (
+          <button key={n.id} onClick={() => setActive(n.id)}
+            className="flex-1 flex flex-col items-center justify-center gap-0.5 relative transition-all"
+            style={{ color: isActive ? C.accent : C.muted }}>
+            {n.id === "live" && liveActive && (
+              <span className="absolute top-2 right-1/2 translate-x-3 w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.profit }} />
+            )}
+            <span className="text-base leading-none">{n.emoji}</span>
+            <span className="text-xs font-medium">{n.label}</span>
+            {isActive && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full" style={{ background: C.accent }} />}
+          </button>
+        );
+      })}
+      {/* More button for Logs */}
+      <button onClick={() => setActive("logs")}
+        className="flex-1 flex flex-col items-center justify-center gap-0.5 transition-all"
+        style={{ color: active === "logs" ? C.accent : C.muted }}>
+        <span className="text-base leading-none">📋</span>
+        <span className="text-xs font-medium">Logs</span>
+        {active === "logs" && <span className="absolute bottom-0 w-6 h-0.5 rounded-full" style={{ background: C.accent }} />}
+      </button>
+    </nav>
+  );
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+function Header({ liveActive, setLiveActive, balance, todayPnl, toast, onMenuOpen, sidebarOpen }) {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => { const t = setInterval(() => setTime(new Date()), 1000); return () => clearInterval(t); }, []);
+  const riskLevel = todayPnl < -3000 ? "Locked" : todayPnl < -1500 ? "Moderate" : "Safe";
+  const riskColor = { Safe: C.profit, Moderate: C.warn, Locked: C.loss }[riskLevel];
+  const riskBg = { Safe: "#0c2a1a", Moderate: "#1c1505", Locked: "#200808" }[riskLevel];
+  const riskDot = { Safe: "🟢", Moderate: "🟡", Locked: "🔴" }[riskLevel];
+  const handleLiveToggle = () => {
+    if (riskLevel === "Locked") { toast("Trading Locked", "Daily loss limit reached.", "error"); return; }
+    setLiveActive(v => { toast(v ? "Live Stopped" : "Live Started", v ? "Orders paused." : "Engine active.", v ? "warn" : "success"); return !v; });
+  };
+  return (
+    <header className="fixed top-0 right-0 z-20 flex items-center gap-2 px-3 py-2 sm:px-5 sm:py-3"
+      style={{ left: 0, background: `${C.surface}f0`, borderBottom: `1px solid ${C.border}`, backdropFilter: "blur(8px)" }}>
+      {/* Hamburger - mobile/tablet */}
+      <button onClick={onMenuOpen} className="lg:hidden p-2 rounded-xl flex-shrink-0 transition-all hover:brightness-125"
+        style={{ background: C.border, color: C.text }}>
+        <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
+          <rect width="18" height="2" rx="1" fill="currentColor" />
+          <rect y="6" width="14" height="2" rx="1" fill="currentColor" />
+          <rect y="12" width="18" height="2" rx="1" fill="currentColor" />
+        </svg>
+      </button>
+
+      {/* Logo text mobile */}
+      <span className="font-bold text-sm lg:hidden" style={{ color: C.text, fontFamily: "monospace" }}>AlgoLab</span>
+
+      {/* Desktop spacer */}
+      <div className="hidden lg:block" style={{ width: SIDEBAR_W }} />
+
+      <div className="flex-1" />
+
+      {/* Time - hidden on small mobile */}
+      <span className="text-xs font-mono hidden sm:block" style={{ color: C.muted }}>{time.toLocaleTimeString("en-IN", { hour12: false })}</span>
+
+      {/* Balance - compact on mobile */}
+      <div className="flex flex-col items-end">
+        <span className="text-xs hidden sm:block" style={{ color: C.muted }}>Balance</span>
+        <span className="text-xs sm:text-sm font-bold font-mono" style={{ color: C.text }}>
+          ₹{(balance / 1000).toFixed(1)}k
+          <span className="hidden sm:inline">{balance.toLocaleString("en-IN", { minimumFractionDigits: 2 }).slice(balance.toLocaleString().length - 3)}</span>
+        </span>
+      </div>
+
+      <div className="w-px h-6 hidden sm:block" style={{ background: C.border }} />
+
+      {/* P&L */}
+      <div className="flex flex-col items-end">
+        <span className="text-xs hidden sm:block" style={{ color: C.muted }}>P&L</span>
+        <span className="text-xs sm:text-sm font-bold font-mono" style={{ color: todayPnl >= 0 ? C.profit : C.loss }}>
+          {todayPnl >= 0 ? "+" : ""}₹{Math.abs(todayPnl).toFixed(0)}
+        </span>
+      </div>
+
+      <div className="w-px h-6 hidden md:block" style={{ background: C.border }} />
+
+      {/* Risk badge - hidden on small mobile */}
+      <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl"
+        style={{ background: riskBg, border: `1px solid ${riskColor}44` }}>
+        <span className="text-xs">{riskDot}</span>
+        <span className="text-xs font-semibold" style={{ color: riskColor }}>{riskLevel}</span>
+      </div>
+
+      {/* Live toggle */}
+      <button onClick={handleLiveToggle}
+        className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex-shrink-0"
+        style={{ background: liveActive ? `linear-gradient(135deg,#7f1d1d,${C.loss})` : `linear-gradient(135deg,${C.accentDim},${C.accent})`, color: "#fff", boxShadow: liveActive ? `0 0 12px ${C.loss}55` : `0 0 12px ${C.accent}55` }}>
+        <span className={`w-1.5 h-1.5 rounded-full bg-white ${liveActive ? "animate-pulse" : ""}`} />
+        <span className="hidden sm:inline">{liveActive ? "Stop Live" : "Start Live"}</span>
+        <span className="sm:hidden">{liveActive ? "Stop" : "Live"}</span>
+      </button>
+    </header>
+  );
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+function Dashboard({ positions, setPositions, toast }) {
+  const [chartTf, setChartTf] = useState("1D");
+  const [closeTarget, setCloseTarget] = useState(null);
+  const metrics = [
+    { label: "Win Rate", value: "67.4%", sub: "89 trades", color: C.profit, icon: "📈" },
+    { label: "Max Drawdown", value: "−4.2%", sub: "₹4,200 drop", color: C.loss, icon: "📉" },
+    { label: "Sharpe Ratio", value: "1.84", sub: "Annualized", color: C.accent, icon: "⚡" },
+    { label: "Profit Factor", value: "2.31", sub: "P/L ratio", color: C.teal, icon: "💎" },
+  ];
+  return (
+    <div className="space-y-4">
+      <Modal open={!!closeTarget} title="Close Position" msg={`Close ${closeTarget?.symbol} (${closeTarget?.qty} units)?`}
+        confirmLabel="Close Position" confirmColor={C.loss}
+        onConfirm={() => { setPositions(v => v.filter(p => p.id !== closeTarget.id)); toast("Position Closed", `${closeTarget.symbol} closed.`, "success"); setCloseTarget(null); }}
+        onCancel={() => setCloseTarget(null)} />
+
+      {/* Equity Curve */}
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <SectionTitle title="Equity Curve" sub="Intraday capital progression" />
+          <div className="flex items-center gap-1.5">
+            {["1D", "1W", "1M"].map(t => (
+              <button key={t} onClick={() => { setChartTf(t); toast(`Chart: ${t}`, "", "info"); }}
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                style={{ background: chartTf === t ? C.accent : C.border, color: chartTf === t ? "#fff" : C.textDim }}>{t}</button>
+            ))}
+          </div>
+        </div>
+        <div className="relative">
+          <EquitySparkline points={EQUITY_MAP[chartTf]} h={120} />
+          <div className="absolute top-1 right-1 text-xs font-mono px-2 py-0.5 rounded-lg" style={{ background: "#0c2a1a", color: C.profit }}>+2.34%</div>
+        </div>
+        {/* Stats row - scrollable on mobile */}
+        <div className="flex gap-4 mt-3 pt-3 overflow-x-auto" style={{ borderTop: `1px solid ${C.border}` }}>
+          {[["Open", "₹1,00,000"], ["High", "₹1,02,890"], ["Current", "₹1,02,347"], ["Drawdown", "−₹1,200"]].map(([l, v]) => (
+            <div key={l} className="flex-shrink-0">
+              <p className="text-xs" style={{ color: C.muted }}>{l}</p>
+              <p className="text-xs sm:text-sm font-mono font-semibold" style={{ color: C.text }}>{v}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Metrics — 2 cols on mobile, 4 on desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {metrics.map(m => (
+          <div key={m.label} onClick={() => toast(m.label, m.sub, "info")}
+            className="rounded-2xl p-3 sm:p-4 flex flex-col gap-2 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
+            style={{ background: C.card, border: `1px solid ${C.border}` }}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: C.muted }}>{m.label}</span>
+              <span className="text-base">{m.icon}</span>
+            </div>
+            <div className="text-lg sm:text-2xl font-bold font-mono" style={{ color: m.color }}>{m.value}</div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs" style={{ color: C.textDim }}>{m.sub}</span>
+              <MiniSpark color={m.color} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Positions */}
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <SectionTitle title="Open Positions" sub={`${positions.length} active`} />
+          <Badge label="Live" color={C.profit} bg="#0c2a1a" />
+        </div>
+        {positions.length === 0 ? (
+          <div className="py-8 text-center"><p className="text-2xl mb-2">📭</p><p className="text-sm" style={{ color: C.muted }}>No open positions</p></div>
+        ) : (
+          <div className="overflow-x-auto -mx-1">
+            <table className="w-full text-xs sm:text-sm min-w-[480px]">
+              <thead>
+                <tr style={{ color: C.muted, borderBottom: `1px solid ${C.border}` }}>
+                  {["Symbol", "Side", "Qty", "Entry", "LTP", "P&L", ""].map(h => (
+                    <th key={h} className="text-left pb-2 font-semibold text-xs uppercase tracking-wider pr-2">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {positions.map(p => (
+                  <tr key={p.id} className="transition-colors hover:bg-white hover:bg-opacity-5" style={{ borderBottom: `1px solid ${C.border}22` }}>
+                    <td className="py-2 font-mono font-semibold pr-2 whitespace-nowrap" style={{ color: C.text }}>{p.symbol}</td>
+                    <td className="pr-2"><Badge label={p.side} color={p.side === "BUY" ? C.profit : C.loss} bg={p.side === "BUY" ? "#0c2a1a" : "#200808"} /></td>
+                    <td className="font-mono pr-2" style={{ color: C.textDim }}>{p.qty}</td>
+                    <td className="font-mono pr-2 whitespace-nowrap" style={{ color: C.textDim }}>₹{p.entry}</td>
+                    <td className="font-mono font-semibold pr-2 whitespace-nowrap" style={{ color: C.text }}>₹{p.ltp}</td>
+                    <td className="font-mono font-bold pr-2 whitespace-nowrap" style={{ color: p.pnl >= 0 ? C.profit : C.loss }}>{p.pnl >= 0 ? "+" : ""}₹{p.pnl.toFixed(0)}</td>
+                    <td><button onClick={() => setCloseTarget(p)} className="px-2 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all hover:brightness-110"
+                      style={{ background: "#200808", color: C.loss, border: `1px solid ${C.loss}44` }}>Close</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ─── Strategy Editor ──────────────────────────────────────────────────────────
+const DEFAULT_CODE = `# AlgoLab Strategy: VWAP Momentum Breakout
+# Author: Rahul Kumar | Version: 2.1.0
+
+import pandas as pd
+import numpy as np
+
+class VWAPMomentum:
+    def __init__(self, symbol="NIFTY", lot_size=50):
+        self.symbol = symbol
+        self.lot_size = lot_size
+
+    def calculate_vwap(self, df):
+        typical_price = (df['high'] + df['low'] + df['close']) / 3
+        vwap = (typical_price * df['volume']).cumsum() / df['volume'].cumsum()
+        return vwap
+
+    def generate_signal(self, df):
+        df['vwap'] = self.calculate_vwap(df)
+        df['momentum'] = df['close'].pct_change(5)
+        df['vol_ratio'] = df['volume'] / df['volume'].rolling(20).mean()
+        latest = df.iloc[-1]
+        if latest['close'] > latest['vwap'] * 1.002 and \\
+           latest['momentum'] > 0.003 and latest['vol_ratio'] > 1.5:
+            return "BUY"
+        elif latest['close'] < latest['vwap'] * 0.998 and \\
+             latest['momentum'] < -0.003:
+            return "SELL"
+        return "HOLD"
+`;
+
+function StrategyEditor({ toast, setActive }) {
+  const [lang, setLang] = useState("Python");
+  const [code, setCode] = useState(DEFAULT_CODE);
+  const [savedCode, setSavedCode] = useState(DEFAULT_CODE);
+  const [running, setRunning] = useState(false);
+  const [deploying, setDeploying] = useState(false);
+  const isDirty = code !== savedCode;
+
+  const handleSave = () => { setSavedCode(code); toast("Strategy Saved", "vwap_momentum.py saved.", "success"); };
+  const handleReset = () => { setCode(savedCode); toast("Code Reset", "Restored to saved version.", "info"); };
+  const handleBacktest = () => {
+    if (isDirty) { toast("Unsaved Changes", "Save before running backtest.", "warn"); return; }
+    setRunning(true); toast("Backtest Started", "Running on NIFTY 5min data...", "info");
+    setTimeout(() => { setRunning(false); toast("Backtest Complete", "Win Rate: 67.4% — check Backtesting page.", "success"); setTimeout(() => setActive("backtest"), 1200); }, 2800);
+  };
+  const handleDeploy = () => {
+    if (isDirty) { toast("Unsaved Changes", "Save before deploying.", "warn"); return; }
+    setDeploying(true); toast("Deploying...", "Connecting to broker API...", "info");
+    setTimeout(() => { setDeploying(false); toast("Deployed!", "VWAP Momentum is live.", "success"); setTimeout(() => setActive("live"), 1200); }, 3000);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <SectionTitle title="Strategy Editor" sub="Write, test, and deploy your trading logic" />
+        <div className="flex items-center gap-2">
+          {["Python", "C++"].map(l => (
+            <button key={l} onClick={() => { setLang(l); toast(`Switched to ${l}`, "", "info"); }}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+              style={{ background: lang === l ? C.accent : C.border, color: lang === l ? "#fff" : C.textDim }}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      <Card style={{ padding: 0 }}>
+        {/* Title bar */}
+        <div className="flex items-center gap-2 px-4 py-2.5" style={{ borderBottom: `1px solid ${C.border}` }}>
+          <div className="flex gap-1.5">
+            {["#ef4444", "#f59e0b", "#22c55e"].map(c => <div key={c} className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />)}
+          </div>
+          <span className="text-xs font-mono ml-2 truncate" style={{ color: C.muted }}>
+            strategy.py {isDirty && <span style={{ color: C.warn }}>●</span>}
+          </span>
+          <div className="ml-auto flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded flex-shrink-0" style={{ background: "#0c2a1a", color: C.profit }}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.profit }} />{lang}
+          </div>
+        </div>
+        {/* Code area */}
+        <div className="flex overflow-x-auto">
+          <div className="flex flex-col pt-3 pb-3 text-right pr-2 select-none flex-shrink-0 hidden sm:flex"
+            style={{ color: C.muted, fontFamily: "monospace", fontSize: 11, borderRight: `1px solid ${C.border}`, width: 32, lineHeight: "1.65" }}>
+            {code.split("\n").map((_, i) => <div key={i}>{i + 1}</div>)}
+          </div>
+          <textarea value={code} onChange={e => setCode(e.target.value)} spellCheck={false}
+            className="flex-1 resize-none outline-none px-3 pt-3 pb-3 text-xs sm:text-sm leading-relaxed w-full"
+            style={{ fontFamily: "'Fira Code','Cascadia Code',monospace", background: "transparent", color: "#7dd3fc", minHeight: 280, caretColor: C.accent }}
+            rows={code.split("\n").length + 2} />
+        </div>
+      </Card>
+
+      {/* Action buttons - wrap on mobile */}
+      <div className="flex flex-wrap gap-2">
+        <button onClick={handleSave} className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all hover:brightness-110"
+          style={{ background: isDirty ? C.accent : C.border, color: isDirty ? "#fff" : C.textDim }}>💾 Save</button>
+        <button onClick={handleReset} className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all hover:brightness-110"
+          style={{ background: C.border, color: C.textDim }}>↺ Reset</button>
+        <button onClick={handleBacktest} disabled={running} className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all hover:brightness-110"
+          style={{ background: running ? C.border : `${C.accent}22`, color: running ? C.muted : C.accent, border: `1px solid ${running ? "transparent" : C.accent + "44"}` }}>
+          {running ? "⏳ Running..." : "▶ Backtest"}
+        </button>
+        <button onClick={handleDeploy} disabled={deploying} className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all hover:brightness-110"
+          style={{ background: deploying ? C.border : `${C.teal}22`, color: deploying ? C.muted : C.teal, border: `1px solid ${deploying ? "transparent" : C.teal + "44"}` }}>
+          {deploying ? "⏳ Deploying..." : "🚀 Deploy Live"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Backtest ─────────────────────────────────────────────────────────────────
+function Backtest({ toast }) {
+  const [tf, setTf] = useState("5m");
+  const [running, setRunning] = useState(false);
+  const [results, setResults] = useState({ net: "+₹24,350", trades: 89, winRate: "67.4%", dd: "−₹4,200", pf: "2.31", avg: "+₹273" });
+
+  const handleRerun = () => {
+    setRunning(true); toast("Re-running Backtest", "Fetching OHLCV data...", "info");
+    setTimeout(() => {
+      const n = +(20000 + Math.random() * 10000).toFixed(0);
+      setResults({ net: `+₹${n.toLocaleString()}`, trades: Math.floor(80 + Math.random() * 20), winRate: `${(60 + Math.random() * 15).toFixed(1)}%`, dd: `−₹${(3000 + Math.random() * 2000).toFixed(0)}`, pf: (1.8 + Math.random() * 0.8).toFixed(2), avg: `+₹${(200 + Math.random() * 150).toFixed(0)}` });
+      setRunning(false); toast("Backtest Complete", "Results updated.", "success");
+    }, 2500);
+  };
+
+  const handleExport = () => {
+    const csv = ["Time,Symbol,Side,Qty,Entry,Exit,PnL", ...ALL_TRADES.map(t => `${t.time},${t.symbol},${t.side},${t.qty},${t.price},${t.exit},${t.pnl}`)].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "backtest.csv"; a.click();
+    toast("Exported", "backtest.csv downloaded.", "success");
+  };
+
+  const summaryItems = [
+    ["Net Profit", results.net, C.profit], ["Trades", String(results.trades), C.accent],
+    ["Avg Trade", results.avg, C.teal], ["Win Rate", results.winRate, C.profit],
+    ["Max DD", results.dd, C.loss], ["P. Factor", results.pf, C.teal],
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <SectionTitle title="Backtesting Engine" sub="NIFTY 50 | Jan–Mar 2024" />
+        <div className="flex gap-2">
+          <button onClick={handleExport} className="px-3 py-1.5 rounded-lg text-xs font-semibold hover:brightness-110" style={{ background: C.teal, color: "#fff" }}>Export</button>
+          <button onClick={handleRerun} disabled={running} className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            style={{ background: running ? C.border : C.accent, color: running ? C.muted : "#fff" }}>
+            {running ? "⏳..." : "▶ Re-Run"}
+          </button>
+        </div>
+      </div>
+
+      {/* 2-col on mobile, 3-col on sm+ */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+        {summaryItems.map(([l, v, c]) => (
+          <div key={l} onClick={() => toast(l, v, "info")}
+            className="rounded-xl px-3 py-2.5 flex justify-between items-center cursor-pointer hover:brightness-110 transition-all"
+            style={{ background: C.card, border: `1px solid ${C.border}` }}>
+            <span className="text-xs" style={{ color: C.muted }}>{l}</span>
+            <span className="text-xs sm:text-sm font-bold font-mono" style={{ color: c }}>{v}</span>
+          </div>
+        ))}
+      </div>
+
+      <Card>
+        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+          <span className="text-sm font-semibold" style={{ color: C.text }}>Price Chart — NIFTY FUT</span>
+          <div className="flex gap-1.5">
+            {["1m", "5m", "15m", "1h"].map(t => (
+              <button key={t} onClick={() => { setTf(t); toast(`TF: ${t}`, "", "info"); }}
+                className="px-2 py-0.5 rounded text-xs font-mono transition-all"
+                style={{ background: tf === t ? C.accent : C.border, color: tf === t ? "#fff" : C.textDim }}>{t}</button>
+            ))}
+          </div>
+        </div>
+        <CandlestickChart tf={tf} />
+      </Card>
+
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-sm font-semibold" style={{ color: C.text }}>Trade History</span>
+          <button onClick={handleExport} className="text-xs font-mono px-2 py-0.5 rounded hover:brightness-110" style={{ background: "#0c2a1a", color: C.profit }}>
+            {ALL_TRADES.length} trades · Export
+          </button>
+        </div>
+        <div className="overflow-x-auto -mx-1">
+          <table className="w-full text-xs min-w-[440px]">
+            <thead>
+              <tr style={{ color: C.muted, borderBottom: `1px solid ${C.border}` }}>
+                {["Time", "Symbol", "Side", "Qty", "Entry", "Exit", "P&L"].map(h => (
+                  <th key={h} className="text-left pb-2 text-xs uppercase tracking-wider font-semibold pr-2">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ALL_TRADES.map((t, i) => (
+                <tr key={i} onClick={() => toast(t.symbol, `P&L: ₹${t.pnl}`, t.pnl >= 0 ? "success" : "error")}
+                  className="hover:bg-white hover:bg-opacity-5 transition-colors cursor-pointer" style={{ borderBottom: `1px solid ${C.border}22` }}>
+                  <td className="py-2 font-mono pr-2 whitespace-nowrap" style={{ color: C.muted }}>{t.time}</td>
+                  <td className="font-mono font-semibold pr-2 whitespace-nowrap" style={{ color: C.text }}>{t.symbol}</td>
+                  <td className="pr-2"><Badge label={t.side} color={t.side === "BUY" ? C.profit : C.loss} bg={t.side === "BUY" ? "#0c2a1a" : "#200808"} /></td>
+                  <td className="font-mono pr-2" style={{ color: C.textDim }}>{t.qty}</td>
+                  <td className="font-mono pr-2 whitespace-nowrap" style={{ color: C.textDim }}>{t.price}</td>
+                  <td className="font-mono pr-2 whitespace-nowrap" style={{ color: C.textDim }}>{t.exit}</td>
+                  <td className="font-mono font-bold whitespace-nowrap" style={{ color: t.pnl >= 0 ? C.profit : C.loss }}>{t.pnl >= 0 ? "+" : ""}₹{t.pnl}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Live Trading ─────────────────────────────────────────────────────────────
+function LiveTrading({ liveActive, toast }) {
+  const [price, setPrice] = useState(24388.5);
+  const [hasPosition, setHasPosition] = useState(true);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [slEdit, setSlEdit] = useState(false);
+  const [slValue, setSlValue] = useState("24280.0");
+  const [tgtEdit, setTgtEdit] = useState(false);
+  const [tgtValue, setTgtValue] = useState("24450.0");
+
+  useEffect(() => {
+    if (!liveActive) return;
+    const t = setInterval(() => setPrice(p => +(p + (Math.random() - 0.5) * 6).toFixed(1)), 800);
+    return () => clearInterval(t);
+  }, [liveActive]);
+
+  const entry = 24318.5;
+  const sl = parseFloat(slValue), target = parseFloat(tgtValue);
+  const pnl = hasPosition ? (price - entry) * 50 : 0;
+  const progress = hasPosition ? Math.max(0, Math.min(100, ((price - sl) / (target - sl)) * 100)) : 0;
+
+  return (
+    <div className="space-y-4">
+      <Modal open={confirmClose} title="Close Position"
+        msg={`Close NIFTY FUT @ ₹${price.toFixed(1)}? Est. P&L: ${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(2)}`}
+        confirmLabel="Close Now" confirmColor={C.loss}
+        onConfirm={() => { setHasPosition(false); setConfirmClose(false); toast("Position Closed", `P&L: ${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(2)}`, pnl >= 0 ? "success" : "warn"); }}
+        onCancel={() => setConfirmClose(false)} />
+
+      <div className="flex items-center justify-between">
+        <SectionTitle title="Live Trading" sub="Real-time market feed" />
+        {liveActive ? <Badge label="● LIVE" color={C.profit} bg="#0c2a1a" /> : <Badge label="○ OFFLINE" color={C.muted} bg={C.border} />}
+      </div>
+
+      {/* Price + Position — stack on mobile */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card>
+          <p className="text-xs uppercase tracking-widest font-semibold mb-1" style={{ color: C.muted }}>NIFTY FUT — Live Price</p>
+          <div className="flex items-end gap-2 mb-3">
+            <span className="text-3xl sm:text-4xl font-black font-mono" style={{ color: C.text }}>{price.toFixed(1)}</span>
+            <span className="text-xs sm:text-sm font-semibold mb-1" style={{ color: price > entry ? C.profit : C.loss }}>
+              {price > entry ? "▲" : "▼"} {Math.abs(price - entry).toFixed(1)}
+            </span>
+          </div>
+          <EquitySparkline points={Array.from({ length: 30 }, (_, i) => ({ x: i, y: 24320 + Math.sin(i / 4) * 60 + i * 2 }))} h={70} />
+          <div className="grid grid-cols-3 gap-2 mt-3 pt-3" style={{ borderTop: `1px solid ${C.border}` }}>
+            {[["Open", "24305"], ["High", "24412"], ["Low", "24288"]].map(([l, v]) => (
+              <div key={l}><p className="text-xs" style={{ color: C.muted }}>{l}</p><p className="text-xs sm:text-sm font-mono font-semibold" style={{ color: C.text }}>{v}</p></div>
+            ))}
+          </div>
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: C.muted }}>Current Position</p>
+            {hasPosition ? <Badge label="LONG" color={C.profit} bg="#0c2a1a" /> : <Badge label="FLAT" color={C.muted} bg={C.border} />}
+          </div>
+          {hasPosition ? (
+            <div className="space-y-2.5">
+              {[["Entry Price", `₹${entry}`], ["Quantity", "1 Lot (50u)"], ["Strategy", "VWAP Mom."]].map(([l, v]) => (
+                <div key={l} className="flex justify-between">
+                  <span className="text-xs sm:text-sm" style={{ color: C.textDim }}>{l}</span>
+                  <span className="text-xs sm:text-sm font-semibold font-mono" style={{ color: C.text }}>{v}</span>
+                </div>
+              ))}
+              <div className="flex justify-between pt-2" style={{ borderTop: `1px solid ${C.border}` }}>
+                <span className="text-xs sm:text-sm" style={{ color: C.textDim }}>Unrealized P&L</span>
+                <span className="text-sm sm:text-base font-bold font-mono" style={{ color: pnl >= 0 ? C.profit : C.loss }}>{pnl >= 0 ? "+" : ""}₹{pnl.toFixed(2)}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="py-4 text-center">
+              <p className="text-2xl mb-2">📭</p>
+              <p className="text-xs mb-3" style={{ color: C.muted }}>No open position</p>
+              <button onClick={() => { setHasPosition(true); toast("Position Opened", `BUY @ ₹${price.toFixed(1)}`, "success"); }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold hover:brightness-110" style={{ background: C.accent, color: "#fff" }}>+ Open Position</button>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* SL / Target meter */}
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-sm font-semibold" style={{ color: C.text }}>Risk / Reward Meter</p>
+          <span className="text-xs font-mono" style={{ color: C.muted }}>R:R = 1:2.5</span>
+        </div>
+        <div className="relative h-5 rounded-full overflow-hidden mb-3" style={{ background: C.border }}>
+          <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
+            style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${C.loss}, ${C.warn}, ${C.profit})` }} />
+          <div className="absolute inset-0 flex items-center justify-center text-xs font-bold" style={{ color: "#fff" }}>
+            {hasPosition ? `${progress.toFixed(0)}% to target` : "No position"}
+          </div>
+        </div>
+
+        {/* SL / Target - stack on very small screens */}
+        <div className="flex flex-col sm:flex-row sm:justify-between gap-2 mb-4 text-sm">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="w-3 h-3 rounded flex-shrink-0" style={{ background: C.loss }} />
+            <span style={{ color: C.textDim }}>SL</span>
+            {slEdit ? (
+              <div className="flex items-center gap-1">
+                <input value={slValue} onChange={e => setSlValue(e.target.value)} className="w-20 px-2 py-0.5 rounded text-xs font-mono outline-none"
+                  style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text }} />
+                <button onClick={() => { setSlEdit(false); toast("SL Updated", `₹${slValue}`, "success"); }} className="text-xs px-2 py-0.5 rounded" style={{ background: C.profit, color: "#fff" }}>✓</button>
+                <button onClick={() => setSlEdit(false)} className="text-xs px-2 py-0.5 rounded" style={{ background: C.border, color: C.textDim }}>✕</button>
+              </div>
+            ) : (
+              <button onClick={() => setSlEdit(true)} className="font-mono font-bold hover:underline text-xs" style={{ color: C.loss }}>₹{slValue}</button>
+            )}
+          </div>
+          <div className="text-center sm:text-center">
+            <span className="font-mono text-xs" style={{ color: C.muted }}>Now: </span>
+            <span className="font-mono font-bold text-xs" style={{ color: C.text }}>₹{price.toFixed(1)}</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap sm:flex-row-reverse">
+            <div className="w-3 h-3 rounded flex-shrink-0" style={{ background: C.profit }} />
+            <span style={{ color: C.textDim }}>Target</span>
+            {tgtEdit ? (
+              <div className="flex items-center gap-1">
+                <input value={tgtValue} onChange={e => setTgtValue(e.target.value)} className="w-20 px-2 py-0.5 rounded text-xs font-mono outline-none"
+                  style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text }} />
+                <button onClick={() => { setTgtEdit(false); toast("Target Updated", `₹${tgtValue}`, "success"); }} className="text-xs px-2 py-0.5 rounded" style={{ background: C.profit, color: "#fff" }}>✓</button>
+                <button onClick={() => setTgtEdit(false)} className="text-xs px-2 py-0.5 rounded" style={{ background: C.border, color: C.textDim }}>✕</button>
+              </div>
+            ) : (
+              <button onClick={() => setTgtEdit(true)} className="font-mono font-bold hover:underline text-xs" style={{ color: C.profit }}>₹{tgtValue}</button>
+            )}
+          </div>
+        </div>
+
+        <button onClick={() => setConfirmClose(true)} disabled={!hasPosition}
+          className="w-full py-3 rounded-xl text-sm font-bold tracking-wide transition-all hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
+          style={{ background: `linear-gradient(135deg,#7f1d1d,${C.loss})`, color: "#fff", boxShadow: hasPosition ? `0 0 20px ${C.loss}44` : "none" }}>
+          ✕ Manual Close Position
+        </button>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Risk Management ──────────────────────────────────────────────────────────
+function RiskManagement({ toast }) {
+  const [kill, setKill] = useState(false);
+  const [killConfirm, setKillConfirm] = useState(false);
+  const [fields, setFields] = useState({ riskPct: "1.5", maxLoss: "5000", maxTrades: "10" });
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <Modal open={killConfirm} title="⚠️ Activate Kill Switch"
+        msg="This will immediately cancel ALL open orders and flatten ALL positions."
+        confirmLabel="Activate" confirmColor={C.loss}
+        onConfirm={() => { setKill(true); setKillConfirm(false); toast("Kill Switch ACTIVATED", "All trading halted.", "error"); }}
+        onCancel={() => setKillConfirm(false)} />
+
+      <SectionTitle title="Risk Management" sub="Configure global risk parameters" />
+
+      {/* Kill switch */}
+      <div className="rounded-2xl p-4 transition-all duration-300"
+        style={{ background: kill ? "#200808" : C.card, border: `1px solid ${kill ? C.loss + "88" : C.border}`, boxShadow: kill ? `0 0 24px ${C.loss}33` : "none" }}>
+        <div className="flex items-start sm:items-center justify-between gap-3 flex-col sm:flex-row">
+          <div>
+            <p className="font-bold text-sm" style={{ color: kill ? C.loss : C.text }}>🔴 Emergency Kill Switch</p>
+            <p className="text-xs mt-1" style={{ color: C.muted }}>Cancel all orders and flatten positions</p>
+            {kill && <p className="text-xs mt-1 font-semibold animate-pulse" style={{ color: C.loss }}>● ACTIVE — Trading halted</p>}
+          </div>
+          <button onClick={() => kill ? (setKill(false), toast("Kill Switch Off", "Trading restored.", "success")) : setKillConfirm(true)}
+            className="px-5 py-2.5 rounded-xl font-bold text-sm transition-all hover:brightness-110 flex-shrink-0 w-full sm:w-auto"
+            style={{ background: kill ? C.loss : C.border, color: kill ? "#fff" : C.textDim, boxShadow: kill ? `0 0 16px ${C.loss}55` : "none" }}>
+            {kill ? "Deactivate" : "Activate Kill Switch"}
+          </button>
+        </div>
+      </div>
+
+      {/* Inputs — 1-col mobile, 2-col sm+ */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {[
+          { key: "riskPct", label: "Risk Per Trade (%)", hint: "Max capital at risk", suffix: "%" },
+          { key: "maxLoss", label: "Max Daily Loss (₹)", hint: "Auto-halt when breached", suffix: "₹" },
+          { key: "maxTrades", label: "Max Trades / Day", hint: "Total order limit", suffix: "#" },
+        ].map(f => (
+          <Card key={f.key}>
+            <label className="text-xs font-semibold uppercase tracking-widest block mb-1" style={{ color: C.muted }}>{f.label}</label>
+            <p className="text-xs mb-2" style={{ color: C.textDim }}>{f.hint}</p>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-mono" style={{ color: C.muted }}>{f.suffix}</span>
+              <input type="number" value={fields[f.key]} onChange={e => setFields(v => ({ ...v, [f.key]: e.target.value }))}
+                className="flex-1 rounded-lg px-3 py-2 text-sm font-mono outline-none"
+                style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text }} />
+            </div>
+          </Card>
+        ))}
+
+        <Card>
+          <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: C.muted }}>Daily Usage</p>
+          <p className="text-xs mb-2" style={{ color: C.textDim }}>Risk consumed today</p>
+          <div className="space-y-2">
+            {[["Capital Used", 38, C.accent], ["Daily Loss", 47, C.warn], ["Trade Count", 30, C.teal]].map(([l, p, c]) => (
+              <div key={l}>
+                <div className="flex justify-between text-xs mb-1"><span style={{ color: C.muted }}>{l}</span><span style={{ color: c }}>{p}%</span></div>
+                <div className="h-1.5 rounded-full" style={{ background: C.border }}><div className="h-full rounded-full" style={{ width: `${p}%`, background: c }} /></div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <div className="flex gap-3 flex-wrap">
+        <button onClick={() => { setSaved(true); toast("Saved", `Risk: ${fields.riskPct}% | Loss: ₹${fields.maxLoss}`, "success"); setTimeout(() => setSaved(false), 2000); }}
+          className="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:brightness-110"
+          style={{ background: saved ? C.profit : C.accent, color: "#fff" }}>
+          {saved ? "✓ Saved!" : "Save Parameters"}
+        </button>
+        <button onClick={() => { setFields({ riskPct: "1.5", maxLoss: "5000", maxTrades: "10" }); toast("Reset", "Defaults restored.", "info"); }}
+          className="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:brightness-110"
+          style={{ background: C.border, color: C.textDim }}>Reset to Defaults</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Trade Logs ───────────────────────────────────────────────────────────────
+function TradeLogs({ toast }) {
+  const allTrades = [...ALL_TRADES, ...ALL_TRADES.map((t, i) => ({ ...t, time: `1${i}:0${i}:00`, pnl: -t.pnl * 0.4, side: t.side === "BUY" ? "SELL" : "BUY" }))];
+  const [filter, setFilter] = useState("All");
+  const [showFilter, setShowFilter] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filtered = allTrades.filter(t => {
+    if (filter === "BUY" && t.side !== "BUY") return false;
+    if (filter === "SELL" && t.side !== "SELL") return false;
+    if (filter === "Profit" && t.pnl <= 0) return false;
+    if (filter === "Loss" && t.pnl >= 0) return false;
+    if (search && !t.symbol.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const handleExport = () => {
+    const csv = ["#,Time,Symbol,Side,Qty,Entry,Exit,PnL", ...filtered.map((t, i) => `${i + 1},${t.time},${t.symbol},${t.side},${t.qty},${t.price},${t.exit},${t.pnl}`)].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "trade_logs.csv"; a.click();
+    toast("Exported", `${filtered.length} trades saved.`, "success");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <SectionTitle title="Trade Logs" sub="Complete execution history" />
+        <div className="flex gap-2">
+          <button onClick={handleExport} className="px-3 py-1.5 rounded-lg text-xs font-semibold hover:brightness-110" style={{ background: C.teal, color: "#fff" }}>Export CSV</button>
+          <button onClick={() => setShowFilter(v => !v)} className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            style={{ background: showFilter ? C.accent : C.border, color: showFilter ? "#fff" : C.textDim }}>
+            ⚙ Filter {filter !== "All" && `(${filter})`}
+          </button>
+        </div>
+      </div>
+
+      {showFilter && (
+        <Card>
+          <div className="flex flex-wrap gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-semibold" style={{ color: C.muted }}>Side:</span>
+              {["All", "BUY", "SELL"].map(f => (
+                <button key={f} onClick={() => setFilter(f)} className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                  style={{ background: filter === f ? C.accent : C.border, color: filter === f ? "#fff" : C.textDim }}>{f}</button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-semibold" style={{ color: C.muted }}>Result:</span>
+              {["Profit", "Loss"].map(f => (
+                <button key={f} onClick={() => setFilter(p => p === f ? "All" : f)} className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                  style={{ background: filter === f ? (f === "Profit" ? C.profit : C.loss) : C.border, color: filter === f ? "#fff" : C.textDim }}>{f}</button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 flex-1 min-w-[160px]">
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search symbol..."
+                className="flex-1 px-3 py-1.5 rounded-lg text-xs outline-none" style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text }} />
+              <button onClick={() => { setFilter("All"); setSearch(""); }} className="text-xs px-2.5 py-1.5 rounded-lg flex-shrink-0" style={{ background: C.border, color: C.textDim }}>Clear</button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-sm font-semibold" style={{ color: C.text }}>{filtered.length} of {allTrades.length} trades</span>
+          <span className="text-xs font-mono px-2 py-0.5 rounded" style={{ background: "#0c2a1a", color: C.profit }}>
+            +₹{filtered.filter(t => t.pnl > 0).reduce((a, t) => a + t.pnl, 0).toFixed(0)}
+          </span>
+        </div>
+        <div className="overflow-x-auto -mx-1" style={{ maxHeight: 340, overflowY: "auto" }}>
+          <table className="w-full text-xs min-w-[440px]">
+            <thead className="sticky top-0" style={{ background: C.card }}>
+              <tr style={{ color: C.muted, borderBottom: `1px solid ${C.border}` }}>
+                {["#", "Time", "Symbol", "Side", "Qty", "Entry", "Exit", "P&L", "Status"].map(h => (
+                  <th key={h} className="text-left pb-2 text-xs uppercase tracking-wider font-semibold pr-2">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((t, i) => (
+                <tr key={i} onClick={() => toast(t.symbol, `${t.side} @ ₹${t.price} | P&L: ₹${t.pnl.toFixed(1)}`, t.pnl >= 0 ? "success" : "error")}
+                  className="hover:bg-white hover:bg-opacity-5 transition-colors cursor-pointer" style={{ borderBottom: `1px solid ${C.border}22` }}>
+                  <td className="py-2 font-mono pr-2" style={{ color: C.muted }}>{i + 1}</td>
+                  <td className="font-mono pr-2 whitespace-nowrap" style={{ color: C.muted }}>{t.time}</td>
+                  <td className="font-mono font-semibold pr-2 whitespace-nowrap" style={{ color: C.text }}>{t.symbol}</td>
+                  <td className="pr-2"><Badge label={t.side} color={t.side === "BUY" ? C.profit : C.loss} bg={t.side === "BUY" ? "#0c2a1a" : "#200808"} /></td>
+                  <td className="font-mono pr-2" style={{ color: C.textDim }}>{t.qty}</td>
+                  <td className="font-mono pr-2 whitespace-nowrap" style={{ color: C.textDim }}>{t.price}</td>
+                  <td className="font-mono pr-2 whitespace-nowrap" style={{ color: C.textDim }}>{t.exit}</td>
+                  <td className="font-mono font-bold pr-2 whitespace-nowrap" style={{ color: t.pnl >= 0 ? C.profit : C.loss }}>{t.pnl >= 0 ? "+" : ""}₹{Math.abs(t.pnl).toFixed(0)}</td>
+                  <td><Badge label="Closed" color={C.muted} bg={C.border} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// ─── App Root ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [active, setActive] = useState("dashboard");
+  const [liveActive, setLiveActive] = useState(false);
+  const [positions, setPositions] = useState(INIT_POSITIONS);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { toasts, push: toast, dismiss } = useToast();
+  const { isDesktop } = useBreakpoint();
+  const todayPnl = positions.reduce((s, p) => s + p.pnl, 0);
+
+  // Auto-open sidebar on desktop
+  useEffect(() => { if (isDesktop) setSidebarOpen(true); else setSidebarOpen(false); }, [isDesktop]);
+
+  const HEADER_H = 52;
+  const BOTTOM_NAV_H = 60;
+
+  const pages = {
+    dashboard: <Dashboard positions={positions} setPositions={setPositions} toast={toast} />,
+    strategy: <StrategyEditor toast={toast} setActive={setActive} />,
+    backtest: <Backtest toast={toast} />,
+    live: <LiveTrading liveActive={liveActive} toast={toast} />,
+    risk: <RiskManagement toast={toast} />,
+    logs: <TradeLogs toast={toast} />,
+  };
+
+  return (
+    <div style={{ background: C.bg, minHeight: "100vh", fontFamily: "'IBM Plex Sans', system-ui, sans-serif" }}>
+      <Sidebar active={active} setActive={setActive} liveActive={liveActive} open={sidebarOpen} onClose={() => { if (!isDesktop) setSidebarOpen(false); }} />
+
+      <Header liveActive={liveActive} setLiveActive={setLiveActive} balance={102347.50} todayPnl={todayPnl} toast={toast}
+        onMenuOpen={() => setSidebarOpen(true)} sidebarOpen={sidebarOpen} />
+
+      <main style={{ marginLeft: isDesktop ? SIDEBAR_W : 0, paddingTop: HEADER_H, paddingBottom: isDesktop ? 0 : BOTTOM_NAV_H }}>
+        <div className="p-3 sm:p-5 lg:p-6 max-w-6xl mx-auto">{pages[active]}</div>
+      </main>
+
+      <BottomNav active={active} setActive={setActive} liveActive={liveActive} />
+
+      <ToastContainer toasts={toasts} dismiss={dismiss} />
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap');
+        * { box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #1e2d40; border-radius: 4px; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @media (min-width: 1024px) {
+          .bottom-nav-hide { display: none !important; }
+        }
+      `}</style>
+    </div>
+  );
+}

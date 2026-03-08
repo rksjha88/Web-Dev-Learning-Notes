@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diwali</title>
+</head>
+    <style>
+        /* Basic reset and body styling */
+        * { margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+
+        body { 
+            font-family: Arial, sans-serif; 
+            background-image: url(./picture/diwali_background.jpg);  background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            background-size: cover;
+            line-height: 1.6; 
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Fireworks background */
+        .pyro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            box-shadow: 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff;
+            animation: 1s bang ease-out infinite backwards, 1s gravity ease-in infinite backwards, 5s position linear infinite backwards;
+        }
+        
+        .firework:nth-child(2) {
+            animation-delay: 1.25s, 1.25s, 1.25s;
+            animation-duration: 1.25s, 1.25s, 6.25s;
+        }
+        
+        .firework:nth-child(3) {
+            animation-delay: 2.5s, 2.5s, 2.5s;
+            animation-duration: 1.5s, 1.5s, 7.5s;
+        }
+        
+        .firework:nth-child(4) {
+            animation-delay: 3.75s, 3.75s, 3.75s;
+            animation-duration: 1.75s, 1.75s, 8.75s;
+        }
+        
+        .firework:nth-child(5) {
+            animation-delay: 5s, 5s, 5s;
+            animation-duration: 2s, 2s, 10s;
+        }
+
+        @keyframes bang {
+            to {
+                box-shadow: 
+                    -183px 38px hsl(33, 100%, 50%), 171px -132px hsl(74, 100%, 50%), 
+                    155px 143px hsl(272, 100%, 50%), 85px -195px hsl(83, 100%, 50%), 
+                    31px -42px hsl(176, 100%, 50%), 82px 84px hsl(71, 100%, 50%), 
+                    110px -153px hsl(136, 100%, 50%), 226px -175px hsl(350, 100%, 50%), 
+                    154px 140px hsl(300, 100%, 50%), 247px -93px hsl(249, 100%, 50%), 
+                    9px 239px hsl(41, 100%, 50%), 89px -119px hsl(264, 100%, 50%), 
+                    -172px 28px hsl(242, 100%, 50%), -181px 217px hsl(264, 100%, 50%), 
+                    246px -61px hsl(264, 100%, 50%), -65px -116px hsl(354, 100%, 50%), 
+                    78px 213px hsl(25, 100%, 50%), 246px 40px hsl(153, 100%, 50%), 
+                    244px -166px hsl(339, 100%, 50%), -57px 240px hsl(257, 100%, 50%), 
+                    179px 19px hsl(41, 100%, 50%), -119px -39px hsl(257, 100%, 50%), 
+                    -100px -46px hsl(62, 100%, 50%), -144px 237px hsl(164, 100%, 50%), 
+                    228px 170px hsl(335, 100%, 50%), -24px -112px hsl(131, 100%, 50%), 
+                    -153px -153px hsl(14, 100%, 50%), -113px 169px hsl(100, 100%, 50%), 
+                    -18px 184px hsl(355, 100%, 50%), -7px -46px hsl(157, 100%, 50%), 
+                    -122px 39px hsl(18, 100%, 50%), -129px -24px hsl(300, 100%, 50%), 
+                    -106px 122px hsl(188, 100%, 50%), -165px -217px hsl(125, 100%, 50%), 
+                    -207px -37px hsl(57, 100%, 50%), 240px 108px hsl(219, 100%, 50%), 
+                    -121px 165px hsl(324, 100%, 50%), -48px 45px hsl(221, 100%, 50%), 
+                    144px 165px hsl(269, 100%, 50%), 227px 125px hsl(134, 100%, 50%), 
+                    232px 189px hsl(60, 100%, 50%), -27px -198px hsl(288, 100%, 50%), 
+                    10px -147px hsl(120, 100%, 50%), -209px -42px hsl(342, 100%, 50%), 
+                    56px 144px hsl(107, 100%, 50%), 56px -201px hsl(240, 100%, 50%);
+            }
+        }
+        
+        @keyframes gravity {
+            to {
+                transform: translateY(200px);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes position {
+            0%, 19.9% {
+                top: 10%;
+                left: 40%;
+            }
+            20%, 39.9% {
+                top: 40%;
+                left: 30%;
+            }
+            40%, 59.9% {  
+                top: 20%;
+                left: 70%;
+            }
+            60%, 79.9% {  
+                top: 30%;
+                left: 20%;
+            }
+            80%, 99.9% {  
+                top: 30%;
+                left: 80%;
+            }
+        }
+
+        /* Content styling */
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+            background: transparent;
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        #navbar{
+            display: grid;
+            grid-template-columns: 1fr 4fr;
+            background: transparent;
+            padding: 10px 20px;
+        }
+        #navbar h4{
+            font-size: 90px;
+            color: #FFBF00;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            animation: glow 2s ease-in-out infinite alternate;        
+        }
+        @keyframes glow {
+                    from{
+                        text-shadow: 0 0 5px #FFD700; 
+                    }
+                    to{ 
+                        text-shadow: 0 0 10px #FFD700, 0 0 10px #FFD700;
+                    }
+        }
+        #navbar nav{
+            display: flex;
+            justify-content: space-evenly;
+            align-items: center;
+            font-size: 30px;
+            padding: 30px;
+        }
+        nav a{
+            color: aqua;
+            font-weight: bold;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .active, nav a:hover{
+            color: #FFBF00;
+            text-decoration: underline;
+        }
+
+        /* Hero section */
+        .hero { 
+            text-align: center; 
+            padding: 100px 20px; 
+            background: transparent;
+            color: white; 
+        }
+        .hero h1 { 
+            font-size: 3em; 
+            margin-bottom: 20px; 
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+        }
+        .hero p { 
+            font-size: 1.5em; 
+            max-width: 800px;
+            margin: 0 auto;
+            color: #fff;
+        }
+
+        /* Products section */
+        .products { 
+            padding: 60px 20px; 
+            text-align: center; 
+            /* background: transparent; */
+        }
+        .products h2 { 
+            margin-bottom: 40px; 
+            font-size: 2.5em; 
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .product-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 30px; 
+            max-width: 1200px; 
+            margin: 0 auto; 
+        }
+        .product { 
+            /* background: transparent;  */
+            border: 2px solid #FFD700; 
+            border-radius: 10px; 
+            padding: 20px; 
+            /* box-shadow: 0 4px 15px rgba(0,0,0,0.3); */
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        .product:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3);
+        }
+        .product img { 
+            width: 100%; 
+            height: 200px; 
+            object-fit: cover; 
+            border-radius: 5px; 
+            border: 1px solid #FFD700;
+            /* border: 1px solid aqua; */
+        }
+        .product h3 { 
+            margin: 15px 0; 
+            color: #FFD700;
+            font-size: 1.5em;
+        }
+        .product p { 
+            margin-bottom: 15px; 
+            color: #fff;
+            font-size: 1.1em;
+        }
+        button { 
+            background: #FFD700; 
+            color: #333; 
+            border: none; 
+            padding: 12px 25px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 1.1em;
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+        button:hover { 
+            background: #FFA500; 
+            transform: scale(1.05);
+        }
+
+        /* About section */
+        .about { 
+            padding: 60px 20px; 
+            text-align: center; 
+            background: transparent; 
+            margin: 20px; 
+            border-radius: 10px; 
+            /* box-shadow: 0 4px 15px rgba(0,0,0,0.3); */
+            /* backdrop-filter: blur(5px); */
+        }
+        .about h2 { 
+            margin-bottom: 30px; 
+            font-size: 2.5em; 
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .about p { 
+            max-width: 900px; 
+            margin: 0 auto; 
+            font-size: 1.2em; 
+            color: aqua; 
+            line-height: 1.8;
+        }
+
+        /* Contact section */
+        .contact { 
+            padding: 60px 20px; 
+            text-align: center; 
+            background: transparent; 
+            margin: 20px; 
+            border-radius: 10px; 
+            /* box-shadow: 0 4px 15px rgba(0,0,0,0.3); */
+            /* backdrop-filter: blur(5px); */
+        }
+        .contact h2 { 
+            margin-bottom: 30px; 
+            font-size: 2.5em; 
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .contact p { 
+            margin-bottom: 30px; 
+            color: violet;
+            font-size: 1.2em;
+        }
+        .contact form { 
+            max-width: 600px; 
+            margin: 0 auto; 
+        }
+        .contact input, .contact textarea { 
+            width: 100%; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border: 1px solid #FFD700; 
+            border-radius: 5px; 
+            font-size: 1.1em; 
+            /* background: rgba(255, 255, 255, 0.1); */
+            color: #001aff;
+        }
+        .contact input::placeholder, .contact textarea::placeholder {
+            color: #ccc;
+        }
+        .contact button { 
+            width: 100%; 
+            padding: 15px;
+        }
+
+        /* Footer */
+        footer { 
+            /* background: aquamarine; s */
+            color: white; 
+            text-align: center; 
+            padding: 30px; 
+            margin-top: 40px; 
+        }
+        footer p {
+            font-size: 1.1em;
+            color: #fff;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) { 
+            #navbar {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            #navbar h4 {
+                font-size: 50px;
+            }
+            #navbar nav {
+                font-size: 20px;
+                padding: 15px;
+            }
+            .hero h1 { 
+                font-size: 2em; 
+            } 
+            .hero p {
+                font-size: 1.2em;
+            }
+            .product-grid { 
+                grid-template-columns: 1fr; 
+            } 
+            .about p, .contact form { 
+                padding: 0 10px; 
+            } 
+        }
+    </style>
+<body>
+    <!-- Fireworks Background -->
+    <div class="pyro">
+        <div class="firework"></div>
+        <div class="firework"></div>
+        <div class="firework"></div>
+        <div class="firework"></div>
+        <div class="firework"></div>
+    </div>
+
+    <!-- Content -->
+    <div class="content-wrapper">
+        <div id="navbar">
+            <h4>Happy Diwali</h4>
+            <nav>
+                <a href="#Home" class="active">Home</a>
+                <a href="#about">About</a>
+                <a href="#products">Shop</a>
+                <a href="#contact">Contact</a>
+            </nav>
+        </div>
+
+        <section class="hero">
+            <h1>Celebrate Diwali with Festive Goods</h1>
+            <p>Light up your home with our collection of Diwali essentials. Shop now and spread the joy!</p>
+        </section>
+
+        <section id="products" class="products">
+            <h2>Our Diwali Collection</h2>
+            <div class="product-grid">
+                <div class="product">
+                    <img src="./picture/oil_lamp.png" alt="Diwali Lamp">
+                    <h3>Diwali Oil Lamp</h3>
+                    <p>Traditional brass lamp for your puja. $15</p>
+                    <button onclick="addToCart('Diwali Oil Lamp', 15)">Add to Cart</button>
+                </div>
+                <div class="product">
+                    <img src="./picture/sweets.png" alt="Diwali Sweets">
+                    <h3>Festive Sweets Box</h3>
+                    <p>Assorted Indian sweets for gifting. $25</p>
+                    <button onclick="addToCart('Festive Sweets Box', 25)">Add to Cart</button>
+                </div>
+                <div class="product">
+                    <img src="./picture/rangoli_kit.png" alt="Rangoli Kit">
+                    <h3>Rangoli Kit</h3>
+                    <p>Colors and stencils for doorstep art. $10</p>
+                    <button onclick="addToCart('Rangoli Kit', 10)">Add to Cart</button>
+                </div>
+                <div class="product">
+                    <img src="./picture/string light.png" alt="Diwali Decor">
+                    <h3>String Lights</h3>
+                    <p>Colorful lights to decorate your home. $20</p>
+                    <button onclick="addToCart('String Lights', 20)">Add to Cart</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="about">
+            <h2>About Diwali and Our Shop</h2>
+            <p>Diwali, the Festival of Lights, symbolizes the victory of light over darkness and good over evil. Celebrated with lamps, sweets, and decorations, it's a time for family, reflection, and joy. Our shop brings you authentic Diwali essentials to make your celebrations brighter. Founded with a passion for Indian traditions, we source high-quality, eco-friendly products to help you create magical memories. Join us in spreading the warmth of Diwali!</p>
+        </section>
+
+        <section id="contact" class="contact">
+            <h2>Contact Us</h2>
+            <p>Have questions about our products or Diwali traditions? Reach out—we'd love to hear from you!</p>
+            <form id="contact-form">
+                <input type="text" id="name" placeholder="Your Name" required>
+                <input type="email" id="email" placeholder="Your Email" required>
+                <textarea id="message" placeholder="Your Message" rows="5" required></textarea>
+                <button type="submit">Send Message</button>
+            </form>
+            <p>Or email us directly at info@diwalishop.com | Phone: +1-123-456-7890</p>
+        </section>
+
+        <footer>
+            <p>&copy; 2023 Diwali Shop. All rights reserved.</p>
+        </footer>
+    </div>
+</body>
+</html>

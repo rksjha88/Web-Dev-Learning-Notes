@@ -1,0 +1,52 @@
+.container{
+    background-color: antiquewhite;
+    display: flex;
+    /*flex-direction: column; */ /*main axis is in vertical line*/
+
+    /* flex-direction: row; */ /* main axis is in horizantel line */
+
+    /* justify-content ==> It is work only on main axis */
+
+    /* justify-content: start; */
+    /* justify-content: end; */
+    /* justify-content: center; */
+    /* justify-content: space-around; */ /*same margin on both side*/
+    /* justify-content: space-between; */ /* same space between in all boxes*/
+
+    /* align-item ==> It is work only on cross axis */
+    /* align-item: center; */
+    /* align-item: end; */
+
+    /* over all center mai lane k liya:
+    justify-content: center;
+    align-item: center; */
+
+    /* flex-wrap: wrap; ==> It is use for convert into normal website to  responsive website. */
+}
+
+.box{
+    height: 100px;
+    width: 100px;
+    margin: 5px;
+}
+
+.first{
+    background-color: orange;
+    /* flex-grow: 1; */  /*remaing space ka one part isko dedo*/
+}
+
+.second{
+    background-color: green;
+    /* flex-grow: 2; */     /*remaing space ka one part upper wale ko mila hai baki ka 2 part isko dedo.*/
+}
+
+.third{
+    background-color: red;
+}
+
+.fourth{
+    background-color: chartreuse;
+}
+
+/* by default sabka flex-shrink 1 hota hai. and yeh use hota hai chota karne mai. */
+/* flex-basis main axis k around  length ko overwrite kar deta hai. row mai width ko and column mai height ko.*/

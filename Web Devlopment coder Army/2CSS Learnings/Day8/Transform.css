@@ -1,0 +1,36 @@
+*{
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.container{
+    height: 100vh;
+    background-color: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    perspective: 800px;
+}
+
+.box{
+    height: 150px;
+    width: 150px;
+    background-color: orange;
+    transition: all 2s;
+    cursor: pointer;
+    
+}
+
+.box:hover{
+    /* transform: scale(2); */
+    /* scaleX is use for expanding in x(horizantol) direction . scaleY is use for expanding in y(vertical) direction. */
+    /* transform: translateX(); */
+    /* translateX is use for moving in x(horizontal) and translateY is use for moving in y(vertical) direction. */
+    /* transform: rotate(30deg); */
+    /* rotate is use for rotation here rotation is 30 degree */
+    /* transform: skewX(); */
+    /* skew is use for tilt */
+    transform: rotateY(40deg);
+}

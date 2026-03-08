@@ -1,0 +1,27 @@
+h1{
+    background-color: orange;
+    height: 300px;
+    width: 300px;
+
+    /* border-width: 5px;
+    border-style: solid;
+    border-color: green; */
+
+    border: 10px solid green; 
+    /* it is not depend on order */
+    padding: 10px;
+    margin: 30px;
+    border-radius: 50px;
+}
+
+h2{
+    background-color: pink;
+    border: 2px solid blue;
+}
+
+p{
+    background-color: aquamarine;
+    padding: 20px;
+    border: 5px solid blue;
+    margin: 15px;
+}

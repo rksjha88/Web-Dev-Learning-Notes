@@ -1,0 +1,58 @@
+/* fifth step */
+*{
+    margin: 0px;
+    padding: 0px;
+    box-sizing: border-box;
+}
+
+/* Third step we add the "properties(background-color, justify-content for "div class box" aligment on right place)" of body */
+body{
+    background-color: rgb(224, 226, 227);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* second step we add the properties of "div class box" . but till now it is not visible on the console so add the properties of body*/
+.box{
+    width: 400px;
+    /* height: 400px; */
+    background-color: white;
+    padding: 60px; /* seventh step */
+    border-radius: 10px;
+}
+
+/* sixth step */
+h1{
+    text-align: center;
+    margin-bottom: 20px;   /* 10th step */                                                                             
+    color: rgb(79, 79, 200);
+}
+
+label{
+    font-size: 25px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+input{
+    width: 100%;    /* 11th step */
+    height: 40px;   /* 11th step */
+    padding: 20px;  /* 11th step */
+    font-size: 20px;
+    margin-bottom: 20px;
+    border-radius: 5px;
+}
+
+/* 13th step */
+button{
+    width: 100%;            
+    height: 40px; 
+    font-size: 20px;
+    padding: 5px; 
+    background-color: rgb(138,138,242); 
+    color: white;
+    font-weight:600;
+    cursor: pointer;
+}

@@ -1,0 +1,70 @@
+html, body{
+    height: 100%;
+    margin: 0;
+    font-size: 16px;
+    font-family: "Lato", sans-serif;
+    font-weight: 400;
+    line-height: 1.8em;
+    color: #666;
+}
+
+.pimg1{
+    background-image: url("imgFolder/img1.jpg");
+    min-height: 100vh;
+}
+
+.pimg2{
+    background-image: url("imgFolder/img2.jpg");
+    min-height: 400px;
+}
+
+.pimg3{
+    background-image: url("imgFolder/img3.jpg");
+    min-height: 400px;
+}
+
+.pimg1, .pimg2, .pimg3{
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    position: relative; /* position concept why it is use? revise it. */
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+
+.ptext{
+    position: absolute;
+    /* top: 50%;
+    width: 100%;
+    text-align: center; */
+    /* background-color: white; */
+    color: black;
+    font-size: 27px; /* why 27px */
+    letter-spacing: 8px; /* why 8px */
+    text-transform: uppercase;
+
+}
+
+.textBg{
+    background: #313534;
+    color: #fff;
+    padding: 20px; /* why 20px */
+}
+
+.section{
+    padding: 50px 80px;
+    text-align: center;
+}
+
+.section-light{          /* it is used here because of indvidually targeting */
+    background-color: #f4f4f4;
+    color: #666;   
+} 
+
+.section-dark{
+    background-color: #282e34;
+    color: #ddd;
+}

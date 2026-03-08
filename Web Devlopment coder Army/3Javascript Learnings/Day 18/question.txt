@@ -1,0 +1,31 @@
+Topic: Callback hell
+
+Details: 
+    orderId: 123123,
+    food:["Pizza","biryani","coke"],
+    cost: 620,
+    customer_name: "Rohit",
+    customer_location: "Dwarka",
+    restaurant_location: "Delhi"
+
+placeOrder:
+    {OrderDetail.cost} Payment is in progress   
+    Payment is received and order get placed
+
+preaparingOrder:
+    Your food preparation started ${OrderDetail.food}
+    Your order is now prepared
+
+pickupOrder:
+    Delivery boy is on way to pickup order from ${OrderDetail.restaurant_location}
+    I have picked up the order
+
+deliverOrder:
+    I am on my way to deliver order ${OrderDetail.customer_location}
+    Order delivered succesfully
+
+update OrderDetails with program:
+    status: true,
+    token: 123,
+    received: true,
+    delivery: true

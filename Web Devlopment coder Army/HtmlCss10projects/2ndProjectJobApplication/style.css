@@ -1,0 +1,100 @@
+*{
+    margin: 0px;
+    padding: 0px;
+    box-sizing: border-box;
+}
+
+body{
+    /* height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center; */
+    background-color: aliceblue;
+}
+
+/* div{
+    background-color: aqua;
+} */
+
+.container{
+    max-width: 900px;
+    margin: 0 auto; /* 0 is denoting up and down auto for right and left (auto k bare mai research karna hai ki kaise kaam karta */
+}
+
+.apply_box{
+    max-width: 700px;
+    padding: 20px;
+    background-color: white;
+    margin: 0 auto;
+    margin-top: 50px;
+    box-shadow: 4px 3px 5px rgba(1,1,1,0.7); /* revise this concept of box shadow*/
+    border-radius: 10px;
+}
+
+.small_title{
+    font-size: 20px;
+}
+
+.form_container{
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); /* research on this line  what is the meaning of auto-fit minmax function */
+    gap: 20px;
+}
+
+.form_control{
+    display: flex;
+    flex-direction: column;
+}
+
+label{
+    font-size: 15px;
+    margin-bottom: 5px;
+}
+
+input, select, textarea{
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 15px;
+}
+
+input:focus{
+    outline-color: blue;
+}
+
+.button_container{
+    display: flex;
+    justify-content: end;
+    margin-top: 20px;
+}
+
+button{
+    background-color: red;
+    color: white;
+    padding: 5px 10px;
+    border: transparent solid 2px;
+    border-radius: 10px;
+    /* transition: 0.3s ease-in; */
+}
+
+button:hover{
+    background-color: blue;
+    border: 2px solid red;
+    color: black;
+    transition: 0.2s ease-in-out; /* revise this concept */
+    cursor: pointer;
+}
+
+.textarea_control{
+    grid-column: 1/ span 2; /* what is the meaning of span in grid-column */
+}
+.textarea_control textarea{
+    width: 100%;
+}
+
+@media (max-width: 540px){
+    .textarea_control{
+        grid-column: 1/span 1;
+    }
+}

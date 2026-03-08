@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up Page</title>
+    <style>
+        * {
+            margin: 0px;
+            padding: 0px;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: gray;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+
+        .box {
+            width: 400px;
+            padding: 30px;
+            background-color: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: blue;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 300;
+            font-size: 20px;
+        }
+
+        input {
+            display: block;
+            width: 100%;
+            height: 40px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 100%;
+            height: 40px;
+            background-color: rgb(71, 195, 71);
+            border-radius: 10px;
+            color: white;
+            font-size: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .terms {
+            font-size: 16px;
+            margin-top: 20px;
+            font-weight: normal;
+            text-align: center;
+        }
+
+        .login {
+            text-align: center;
+            font-size: 18px;
+        }
+
+        a {
+            color: blue;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <form>
+            <h1>Sign Up</h1>
+
+            <label for="firstname">First Name</label>
+            <input type="text" id="firstname" required>
+
+            <label for="lastname">Last Name</label>
+            <input type="text" id="lastname" required>
+
+            <label for="Email">Email</label>
+            <input type="email" id="Email" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" required>
+
+            <label for="confirmPass">Confirm Password</label>
+            <input type="password" id="confirmPass" required>
+
+            <button type="submit">Submit</button>
+
+            <p class="terms">By clicking the Sign Up button, you agree to our 
+                <a href="#">Terms and Conditions</a> and 
+                <a href="#">Privacy Policy</a>
+            </p>
+        </form>
+    </div>
+    <div class="login">
+        <p>Already have an account? <a href="#">Login here</a></p>
+    </div>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

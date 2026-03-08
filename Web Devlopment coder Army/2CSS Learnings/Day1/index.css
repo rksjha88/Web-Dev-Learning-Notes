@@ -1,0 +1,71 @@
+/* Tag element selector */ 
+/* h1{
+    background-color: pink;
+}
+
+ul{
+    background-color: aquamarine;
+}
+
+h2{
+    background-color: blue;
+} */
+ 
+/* Id  base selector # is used for selection */
+/* #first{
+    background-color: blue;
+}
+
+#second{
+    background-color: pink;
+} */
+
+
+/* Class based Selection */
+/* .third{
+    background-color: blue;
+} 
+.fourth{
+    background-color: darkmagenta;
+} */
+
+/* group base selection */
+/* h1, .fourth, #first{
+    background-color: aqua;
+} */
+
+/* h1{
+    background-color: rgba(19, 118, 161, 0.5);
+}
+
+h2{
+    background-color: hsla(110, 50%, 50%, 0.483);
+} */
+
+
+/* Font */
+/* h1{
+    font-size: 80px;
+}
+
+ul{
+    font-size: 20px;
+} */
+
+/* li{
+    font-size: 2em; /* it is the multiple of his parent size
+} */
+
+/* html{
+    font-size: 40px;
+} */
+
+/* h2{
+    font-size: 2rem; /* it is the multiple of root element and all code root element is html 
+} */
+
+
+/* h2{
+    font-size: 2vw; it is the percentage of viewport-width(console width)
+    font-size: 2vh; it is the percentage of viewport-height(console height)
+}*/
