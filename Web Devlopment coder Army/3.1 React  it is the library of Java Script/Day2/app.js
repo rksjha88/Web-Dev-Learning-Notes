@@ -179,6 +179,7 @@
 
 
 /* ════ partSeven of day2 ════ */
+// mini project: Indian Election Commission Website
 function Header({name}){
 
     return (
@@ -197,7 +198,7 @@ function Main({user}){
     return (
         <>
         <h2>Hi {user.name}</h2>
-        <h3>{user.age>18? "You are eligible for vote": "Your are not eligible for vote"}</h3>
+        <h3>{user.age>18? "You are eligible for vote": "You are not eligible for vote"}</h3>
         <p>Your city is {user.city}</p>
         </>
         
@@ -207,7 +208,7 @@ function Main({user}){
 function Footer(){
 
     return (
-        <h3>Thansk for visiting our website</h3>
+        <h3>Thanks for visiting our website</h3>
     )
 }
 
